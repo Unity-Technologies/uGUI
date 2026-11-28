@@ -2428,6 +2428,7 @@ namespace TMPro
 
             m_cSpacing = 0; // Amount of space added between characters as a result of the use of the <cspace> tag.
             m_monoSpacing = 0;
+            m_duoSpace = false;
             m_xAdvance = 0; // Used to track the position of each character.
 
             tag_LineIndent = 0; // Used for indentation of text.
@@ -2586,6 +2587,8 @@ namespace TMPro
                             m_textInfo.characterInfo[m_characterCount].textElement = m_Ellipsis.character;
                             m_textInfo.characterInfo[m_characterCount].elementType = TMP_TextElementType.Character;
                             m_textInfo.characterInfo[m_characterCount].fontAsset = m_Ellipsis.fontAsset;
+                            m_textInfo.characterInfo[m_characterCount].isUsingAlternateTypeface = m_EllipsisUsesAlternateTypeface;
+                            isUsingAltTypeface = m_EllipsisUsesAlternateTypeface;
                             int ellipsisMaterialIndex = m_Ellipsis.materialIndex;
 
                             // UUM-134477: If the ellipsis material's submesh is at the MAX_QUADS_PER_MESH quad cap,

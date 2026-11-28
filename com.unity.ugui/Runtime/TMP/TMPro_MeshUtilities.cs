@@ -408,6 +408,7 @@ namespace TMPro
 
         public float cSpace;
         public float mSpace;
+        public bool duoSpace;
 
         public TMP_TextInfo textInfo;
         public TMP_LineInfo lineInfo;

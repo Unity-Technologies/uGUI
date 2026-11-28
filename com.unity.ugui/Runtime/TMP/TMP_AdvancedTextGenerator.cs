@@ -492,6 +492,7 @@ namespace TMPro
             bool richText = textComponent.richText;
             m_NativeSettings.color = textComponent.color;
             m_NativeSettings.richTextEnabled = richText;
+            m_NativeSettings.emojiFallbackSupport = textComponent.emojiFallbackSupport;
             m_NativeSettings.languageDirection = textComponent.isRightToLeftText ? LanguageDirection.RTL : LanguageDirection.LTR;
 
             float characterSpacing = textComponent.characterSpacing;

@@ -359,6 +359,8 @@ namespace UnityEngine.UI
                 MeshUpdateFlags.DontRecalculateBounds
                 | MeshUpdateFlags.DontNotifyMeshUsers;
 
+            mesh.subMeshCount = 1;
+
             // Single-stream interleaved AoS layout matches UIVertex's field order. One
             // SetVertexBufferData call uploads all 9 channels in one bulk memcpy.
             mesh.SetVertexBufferParams(m_VertCount, s_VertexLayout);
@@ -366,7 +368,6 @@ namespace UnityEngine.UI
             mesh.SetVertexBufferData(m_Verts, 0, 0, m_VertCount, 0, k_BypassFlags);
             mesh.SetIndexBufferData(m_Indices, 0, 0, m_IndexCount, k_BypassFlags);
 
-            mesh.subMeshCount = 1;
             // Must set vertexCount on the descriptor explicitly: SetSubMesh only
             // auto-derives it from the index data when DontRecalculateBounds is unset.
             // Leaving it at the default (0) makes the draw call submit zero verts.

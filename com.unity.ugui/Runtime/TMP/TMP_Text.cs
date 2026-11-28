@@ -1762,6 +1762,7 @@ namespace TMPro
         protected TMP_TextElement m_cached_TextElement; // Glyph / Character information is cached into this variable which is faster than having to fetch from the Dictionary multiple times.
 
         protected SpecialCharacter m_Ellipsis;
+        internal bool m_EllipsisUsesAlternateTypeface;
         protected SpecialCharacter m_Underline;
 
         protected TMP_SpriteAsset m_defaultSpriteAsset;
@@ -4305,6 +4306,7 @@ namespace TMPro
 
             m_cSpacing = 0; // Amount of space added between characters as a result of the use of the <cspace> tag.
             m_monoSpacing = 0;
+            m_duoSpace = false;
             m_xAdvance = 0; // Used to track the position of each character.
 
             tag_LineIndent = 0; // Used for indentation of text.
@@ -4431,6 +4433,8 @@ namespace TMPro
                             m_internalCharacterInfo[m_characterCount].fontAsset = m_Ellipsis.fontAsset;
                             m_internalCharacterInfo[m_characterCount].material = m_Ellipsis.material;
                             m_internalCharacterInfo[m_characterCount].materialReferenceIndex = m_Ellipsis.materialIndex;
+                            m_internalCharacterInfo[m_characterCount].isUsingAlternateTypeface = m_EllipsisUsesAlternateTypeface;
+                            isUsingAltTypeface = m_EllipsisUsesAlternateTypeface;
 
                             // Indicates the source parsing data has been modified.
                             m_isTextTruncated = true;
@@ -5509,6 +5513,7 @@ namespace TMPro
 
             state.cSpace = m_cSpacing;
             state.mSpace = m_monoSpacing;
+            state.duoSpace = m_duoSpace;
 
             state.horizontalAlignment = m_lineJustification;
             state.marginLeft = m_marginLeft;
@@ -5605,6 +5610,7 @@ namespace TMPro
 
             m_cSpacing = state.cSpace;
             m_monoSpacing = state.mSpace;
+            m_duoSpace = state.duoSpace;
 
             m_lineJustification = state.horizontalAlignment;
             m_marginLeft = state.marginLeft;
@@ -6407,31 +6413,21 @@ namespace TMPro
 
         protected void GetEllipsisSpecialCharacter(TMP_FontAsset fontAsset)
         {
-            bool isUsingAlternativeTypeface;
+            TMP_Character character = FindEllipsisInFontAsset(fontAsset, m_FontStyleInternal, m_FontWeightInternal, out bool isUsingAlternativeTypeface);
 
-            // Search base font asset
-            TMP_Character character = TMP_FontAssetUtilities.GetCharacterFromFontAsset(0x2026, fontAsset, false, m_FontStyleInternal, m_FontWeightInternal, out isUsingAlternativeTypeface);
-
-            if (character == null)
+            // Same order as GetTextElement: the font's own regular glyph, style synthesized, wins over a styled global fallback.
+            if (character == null && (m_FontStyleInternal != FontStyles.Normal || m_FontWeightInternal != FontWeight.Regular))
             {
-                // Search primary fallback list
-                if (fontAsset.m_FallbackFontAssetTable != null && fontAsset.m_FallbackFontAssetTable.Count > 0)
-                    character = TMP_FontAssetUtilities.GetCharacterFromFontAssets(0x2026, fontAsset, fontAsset.m_FallbackFontAssetTable, true, m_FontStyleInternal, m_FontWeightInternal, out isUsingAlternativeTypeface);
+                character = FindEllipsisInFontAsset(fontAsset, FontStyles.Normal, FontWeight.Regular, out isUsingAlternativeTypeface);
+
+                if (character == null)
+                    character = FindEllipsisInGlobalFallbacks(fontAsset, FontStyles.Normal, FontWeight.Regular, out isUsingAlternativeTypeface);
             }
 
-            // Search TMP Settings general fallback list
             if (character == null)
-            {
-                if (TMP_Settings.fallbackFontAssets != null && TMP_Settings.fallbackFontAssets.Count > 0)
-                    character = TMP_FontAssetUtilities.GetCharacterFromFontAssets(0x2026, fontAsset, TMP_Settings.fallbackFontAssets, true, m_FontStyleInternal, m_FontWeightInternal, out isUsingAlternativeTypeface);
-            }
+                character = FindEllipsisInGlobalFallbacks(fontAsset, m_FontStyleInternal, m_FontWeightInternal, out isUsingAlternativeTypeface);
 
-            // Search TMP Settings' default font asset
-            if (character == null)
-            {
-                if (TMP_Settings.defaultFontAsset != null)
-                    character = TMP_FontAssetUtilities.GetCharacterFromFontAsset(0x2026, TMP_Settings.defaultFontAsset, true, m_FontStyleInternal, m_FontWeightInternal, out isUsingAlternativeTypeface);
-            }
+            m_EllipsisUsesAlternateTypeface = character != null && isUsingAlternativeTypeface;
 
             if (character != null)
                 m_Ellipsis = new SpecialCharacter(character, 0);
@@ -6439,6 +6435,32 @@ namespace TMPro
                 // No reachable ellipsis glyph. Clear any previously cached ellipsis so the
                 // overflow setup falls back to Truncate instead of using a stale glyph.
                 m_Ellipsis = default;
+        }
+
+        const uint k_EllipsisUnicode = 0x2026;
+
+        static TMP_Character FindEllipsisInFontAsset(TMP_FontAsset fontAsset, FontStyles fontStyle, FontWeight fontWeight, out bool isUsingAlternativeTypeface)
+        {
+            TMP_Character character = TMP_FontAssetUtilities.GetCharacterFromFontAsset(k_EllipsisUnicode, fontAsset, false, fontStyle, fontWeight, out isUsingAlternativeTypeface);
+
+            if (character == null && fontAsset.m_FallbackFontAssetTable != null && fontAsset.m_FallbackFontAssetTable.Count > 0)
+                character = TMP_FontAssetUtilities.GetCharacterFromFontAssets(k_EllipsisUnicode, fontAsset, fontAsset.m_FallbackFontAssetTable, true, fontStyle, fontWeight, out isUsingAlternativeTypeface);
+
+            return character;
+        }
+
+        static TMP_Character FindEllipsisInGlobalFallbacks(TMP_FontAsset fontAsset, FontStyles fontStyle, FontWeight fontWeight, out bool isUsingAlternativeTypeface)
+        {
+            TMP_Character character = null;
+            isUsingAlternativeTypeface = false;
+
+            if (TMP_Settings.fallbackFontAssets != null && TMP_Settings.fallbackFontAssets.Count > 0)
+                character = TMP_FontAssetUtilities.GetCharacterFromFontAssets(k_EllipsisUnicode, fontAsset, TMP_Settings.fallbackFontAssets, true, fontStyle, fontWeight, out isUsingAlternativeTypeface);
+
+            if (character == null && TMP_Settings.defaultFontAsset != null)
+                character = TMP_FontAssetUtilities.GetCharacterFromFontAsset(k_EllipsisUnicode, TMP_Settings.defaultFontAsset, true, fontStyle, fontWeight, out isUsingAlternativeTypeface);
+
+            return character;
         }
 
 
@@ -8371,9 +8393,7 @@ namespace TMPro
                                 return false;
                         }
 
-                        // Check for potential DuoSpace attribute.
-                        if (m_xmlAttribute[1].nameHashCode == (int)MarkupTag.DUOSPACE)
-                            m_duoSpace = ConvertToFloat(m_htmlTag, m_xmlAttribute[1].valueStartIndex, m_xmlAttribute[1].valueLength) != 0;
+                        m_duoSpace = m_xmlAttribute[1].nameHashCode == (int)MarkupTag.DUOSPACE && ConvertToFloat(m_htmlTag, m_xmlAttribute[1].valueStartIndex, m_xmlAttribute[1].valueLength) != 0;
 
                         return true;
                     case MarkupTag.SLASH_MONOSPACE:

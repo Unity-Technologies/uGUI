@@ -119,6 +119,27 @@ namespace UnityEngine.UI
         }
 
         /// <summary>
+        /// Get the mask's rect with padding applied, in the canvas's local space.
+        /// </summary>
+        /// <returns>The padded rect in canvas space, or an empty rect if the padding leaves no area.</returns>
+        internal Rect GetPaddedCanvasRect()
+        {
+            // Padded before projecting, so it stays on its own edge and scales with the mask at any angle.
+            Rect rect = rectTransform.rect;
+            Rect padded = Rect.MinMaxRect(rect.xMin + m_Padding.x, rect.yMin + m_Padding.y, rect.xMax - m_Padding.z, rect.yMax - m_Padding.w);
+            if (padded.width <= 0 || padded.height <= 0)
+                return new Rect();
+
+            // Past 90 degrees the mask projects mirrored, giving a negative, invalid rect.
+            Rect canvasRect = m_VertexClipper.GetCanvasRect(rectTransform, Canvas, padded);
+            return Rect.MinMaxRect(
+                Mathf.Min(canvasRect.xMin, canvasRect.xMax),
+                Mathf.Min(canvasRect.yMin, canvasRect.yMax),
+                Mathf.Max(canvasRect.xMin, canvasRect.xMax),
+                Mathf.Max(canvasRect.yMin, canvasRect.yMax));
+        }
+
+        /// <summary>
         /// Helper function to get the RectTransform for the mask.
         /// </summary>
         public RectTransform rectTransform
@@ -301,14 +322,16 @@ namespace UnityEngine.UI
                 return;
             }
 
+            Vector2 softness = Vector2.Scale(m_Softness, m_VertexClipper.GetCanvasScale(rectTransform, Canvas));
+
             foreach (IClippable clipTarget in m_ClipTargets)
             {
-                clipTarget.SetClipSoftness(m_Softness);
+                clipTarget.SetClipSoftness(softness);
             }
 
             foreach (MaskableGraphic maskableTarget in m_MaskableTargets)
             {
-                maskableTarget.SetClipSoftness(m_Softness);
+                maskableTarget.SetClipSoftness(softness);
             }
         }
 
