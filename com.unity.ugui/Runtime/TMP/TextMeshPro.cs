@@ -654,6 +654,8 @@ namespace TMPro
 
             meshFilter.sharedMesh = null;
             SetActiveSubMeshes(false);
+
+            ReleaseAdvancedTextResources();
         }
 
 
@@ -2060,7 +2062,9 @@ namespace TMPro
             {
                 float lossyScaleY = m_rectTransform.lossyScale.y;
 
-                if (lossyScaleY != m_previousLossyScaleY && m_TextProcessingArray[0].unicode != 0)
+                bool hasText = isAdvancedTextEnabled ? m_textInfo != null && m_textInfo.characterCount > 0 : m_TextProcessingArray[0].unicode != 0;
+
+                if (lossyScaleY != m_previousLossyScaleY && hasText)
                 {
                     float scaleDelta = lossyScaleY / m_previousLossyScaleY;
 
@@ -2181,9 +2185,11 @@ namespace TMPro
                     // No usable native font asset (e.g. static font asset): render nothing rather
                     // than keeping the mesh from a previous generation on screen.
                     ClearMesh(true);
+                    m_textInfo.characterCount = 0;
                     return;
                 case GenerationOutcome.EmptyText:
                     ClearMesh(true);
+                    m_textInfo.characterCount = 0;
                     m_preferredWidth = 0;
                     m_preferredHeight = 0;
                     TMPro_EventManager.ON_TEXT_CHANGED(this);
@@ -2428,6 +2434,7 @@ namespace TMPro
 
             m_cSpacing = 0; // Amount of space added between characters as a result of the use of the <cspace> tag.
             m_monoSpacing = 0;
+            m_duoSpace = false;
             m_xAdvance = 0; // Used to track the position of each character.
 
             tag_LineIndent = 0; // Used for indentation of text.

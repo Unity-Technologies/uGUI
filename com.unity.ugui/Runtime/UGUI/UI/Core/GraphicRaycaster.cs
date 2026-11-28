@@ -217,7 +217,7 @@ namespace UnityEngine.UI
 
             m_RaycastResults.Clear();
 
-            Raycast(canvas, currentEventCamera, eventPosition, canvasGraphics, m_RaycastResults);
+            Raycast(canvas, currentEventCamera, eventPosition, ray, canvasGraphics, m_RaycastResults);
 
             int totalCount = m_RaycastResults.Count;
             for (var index = 0; index < totalCount; index++)
@@ -303,9 +303,10 @@ namespace UnityEngine.UI
         /// Perform a raycast into the screen and collect all graphics underneath it.
         /// </summary>
         [NonSerialized] static readonly List<Graphic> s_SortedGraphics = new List<Graphic>();
-        private static void Raycast(Canvas canvas, Camera eventCamera, Vector2 pointerPosition, IList<Graphic> foundGraphics, List<Graphic> results)
+        private static void Raycast(Canvas canvas, Camera eventCamera, Vector2 pointerPosition, Ray ray, IList<Graphic> foundGraphics, List<Graphic> results)
         {
             // Necessary for the event system
+            bool hasEventCamera = eventCamera != null;
             int totalCount = foundGraphics.Count;
             for (int i = 0; i < totalCount; ++i)
             {
@@ -315,10 +316,13 @@ namespace UnityEngine.UI
                 if (!graphic.raycastTarget || graphic.canvasRenderer.cull || graphic.depth == -1)
                     continue;
 
-                if (!RectTransformUtility.RectangleContainsScreenPoint(graphic.rectTransform, pointerPosition, eventCamera, graphic.raycastPadding))
+                bool containsPointer = hasEventCamera
+                    ? RectTransformUtility.RayIntersectsRectangle(ray, graphic.rectTransform, graphic.raycastPadding)
+                    : RectTransformUtility.RectangleContainsScreenPoint(graphic.rectTransform, pointerPosition, null, graphic.raycastPadding);
+                if (!containsPointer)
                     continue;
 
-                if (eventCamera != null && eventCamera.WorldToScreenPoint(graphic.rectTransform.position).z > eventCamera.farClipPlane)
+                if (hasEventCamera && eventCamera.WorldToScreenPoint(graphic.rectTransform.position).z > eventCamera.farClipPlane)
                     continue;
 
                 if (graphic.Raycast(pointerPosition, eventCamera))

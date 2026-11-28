@@ -4306,6 +4306,7 @@ namespace TMPro
 
             m_cSpacing = 0; // Amount of space added between characters as a result of the use of the <cspace> tag.
             m_monoSpacing = 0;
+            m_duoSpace = false;
             m_xAdvance = 0; // Used to track the position of each character.
 
             tag_LineIndent = 0; // Used for indentation of text.
@@ -5512,6 +5513,7 @@ namespace TMPro
 
             state.cSpace = m_cSpacing;
             state.mSpace = m_monoSpacing;
+            state.duoSpace = m_duoSpace;
 
             state.horizontalAlignment = m_lineJustification;
             state.marginLeft = m_marginLeft;
@@ -5608,6 +5610,7 @@ namespace TMPro
 
             m_cSpacing = state.cSpace;
             m_monoSpacing = state.mSpace;
+            m_duoSpace = state.duoSpace;
 
             m_lineJustification = state.horizontalAlignment;
             m_marginLeft = state.marginLeft;
@@ -7288,7 +7291,7 @@ namespace TMPro
             // Assign default material
             m_currentMaterial = m_currentFontAsset.material;
 
-            for (int i = 1; i < attributes.Length; i++)
+            for (int i = 1; i < attributes.Length && attributes[i].nameHashCode != 0; i++)
             {
                 ref readonly RichTextTagAttribute attribute = ref attributes[i];
 
@@ -8390,9 +8393,7 @@ namespace TMPro
                                 return false;
                         }
 
-                        // Check for potential DuoSpace attribute.
-                        if (m_xmlAttribute[1].nameHashCode == (int)MarkupTag.DUOSPACE)
-                            m_duoSpace = ConvertToFloat(m_htmlTag, m_xmlAttribute[1].valueStartIndex, m_xmlAttribute[1].valueLength) != 0;
+                        m_duoSpace = m_xmlAttribute[1].nameHashCode == (int)MarkupTag.DUOSPACE && ConvertToFloat(m_htmlTag, m_xmlAttribute[1].valueStartIndex, m_xmlAttribute[1].valueLength) != 0;
 
                         return true;
                     case MarkupTag.SLASH_MONOSPACE:

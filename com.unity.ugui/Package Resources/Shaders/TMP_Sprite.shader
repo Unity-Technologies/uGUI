@@ -39,7 +39,6 @@ Shader "TextMeshPro/Default/Sprite"
 		}
 
 		Cull [_CullMode]
-		Lighting Off
 		ZWrite Off
 		ZTest [unity_GUIZTestMode]
 		Blend SrcAlpha OneMinusSrcAlpha

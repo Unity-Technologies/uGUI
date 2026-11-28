@@ -47,7 +47,6 @@ Shader "Hidden/TMP/Internal/Editor/Distance Field SSD" {
                 "ForceSupported" = "True"
             }
 
-            Lighting Off
             Blend One OneMinusSrcAlpha
             Cull Off
             ZWrite Off

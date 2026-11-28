@@ -222,12 +222,16 @@ namespace TMPro.EditorUtilities
 
         static GUIStyle s_ExperimentalTagStyle;
 
+        internal static Rect GetExperimentalTagRect(Rect rowRect, float labelWidth, Vector2 tagSize)
+        {
+            return new Rect(rowRect.x + labelWidth + EditorGUIUtility.singleLineHeight + 8, rowRect.y + 1, tagSize.x + 10, rowRect.height - 2);
+        }
+
         static void DrawExperimentalTag(Rect rowRect)
         {
             s_ExperimentalTagStyle ??= new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleCenter, normal = { textColor = k_ExperimentalColor } };
-            Vector2 labelSize = EditorStyles.label.CalcSize(Styles.useAdvancedTextLabel);
             Vector2 tagSize = s_ExperimentalTagStyle.CalcSize(Styles.experimentalTag);
-            var tagRect = new Rect(rowRect.x + EditorGUI.indentLevel * 15 + 18 + labelSize.x + 8, rowRect.y + 1, tagSize.x + 10, rowRect.height - 2);
+            Rect tagRect = GetExperimentalTagRect(rowRect, EditorGUIUtility.labelWidth, tagSize);
             EditorGUI.DrawRect(new Rect(tagRect.x, tagRect.y, tagRect.width, 1), k_ExperimentalColor);
             EditorGUI.DrawRect(new Rect(tagRect.x, tagRect.yMax - 1, tagRect.width, 1), k_ExperimentalColor);
             EditorGUI.DrawRect(new Rect(tagRect.x, tagRect.y, 1, tagRect.height), k_ExperimentalColor);

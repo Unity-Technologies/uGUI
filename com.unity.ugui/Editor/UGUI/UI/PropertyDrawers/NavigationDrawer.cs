@@ -6,10 +6,21 @@ using UnityEngine.UIElements;
 
 namespace UnityEditor.UI
 {
-    [CustomPropertyDrawer(typeof(Navigation), true)]
     /// <summary>
-    /// This is a PropertyDrawer for Navigation. It is implemented using the standard Unity PropertyDrawer framework.
+    /// Custom property drawer for the <see cref="Navigation"/> type.
     /// </summary>
+    /// <remarks>
+    /// This drawer displays the navigation mode of a <see cref="Selectable"/> and the fields that apply to the selected mode.
+    /// When the mode is **Horizontal** or **Vertical**, it displays the **Wrap Around** field.
+    /// When the mode is **Explicit**, it displays the **Select On Up**, **Select On Down**, **Select On Left**, and **Select On Right** fields.
+    /// **None** and **Automatic** modes display no additional fields.
+    /// Unity uses this drawer automatically for every serialized field of type <see cref="Navigation"/>. You don't need to reference this class in your code.
+    /// It supports both IMGUI and UI Toolkit in the **Inspector** window.
+    /// </remarks>
+    /// <seealso cref="PropertyDrawer"/>
+    /// <seealso cref="Navigation"/>
+    /// <seealso cref="Selectable"/>
+    [CustomPropertyDrawer(typeof(Navigation), true)]
     public class NavigationDrawer : PropertyDrawer
     {
         const string kNavigation = "Navigation";
@@ -35,6 +46,15 @@ namespace UnityEditor.UI
 
         private static Styles s_Styles = null;
 
+        /// <summary>
+        /// Draws the property fields of a <see cref="Navigation"/> in the **Inspector** window using IMGUI.
+        /// </summary>
+        /// <remarks>
+        /// Draws the **Navigation** mode field, followed by the fields that apply to the selected mode.
+        /// </remarks>
+        /// <param name="pos">Rectangle on the screen in which to draw the property fields.</param>
+        /// <param name="prop">Serialized <see cref="Navigation"/> property to draw.</param>
+        /// <param name="label">Label of the property.</param>
         public override void OnGUI(Rect pos, SerializedProperty prop, GUIContent label)
         {
             if (s_Styles == null)
@@ -89,6 +109,15 @@ namespace UnityEditor.UI
             return (Navigation.Mode)navigation.enumValueIndex;
         }
 
+        /// <summary>
+        /// Calculates the height that the IMGUI property fields of a <see cref="Navigation"/> need.
+        /// </summary>
+        /// <remarks>
+        /// The height depends on the selected navigation mode. **Horizontal** and **Vertical** modes add the **Wrap Around** field, and **Explicit** mode adds four **Select On** fields.
+        /// </remarks>
+        /// <param name="prop">Serialized <see cref="Navigation"/> property to calculate the height for.</param>
+        /// <param name="label">Label of the property.</param>
+        /// <returns>The height in pixels.</returns>
         public override float GetPropertyHeight(SerializedProperty prop, GUIContent label)
         {
             SerializedProperty navigation = prop.FindPropertyRelative(kModeProp);
@@ -119,6 +148,14 @@ namespace UnityEditor.UI
             return field;
         }
 
+        /// <summary>
+        /// Creates the UI Toolkit property fields of a <see cref="Navigation"/>.
+        /// </summary>
+        /// <remarks>
+        /// Creates fields for all navigation settings and shows only the fields that apply to the selected navigation mode.
+        /// </remarks>
+        /// <param name="property">Serialized <see cref="Navigation"/> property to create the fields for.</param>
+        /// <returns>A <see cref="VisualElement"/> that contains the property fields.</returns>
         public override VisualElement CreatePropertyGUI(SerializedProperty property)
         {
             var container = new VisualElement() { name = kNavigation };

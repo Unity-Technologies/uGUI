@@ -3,10 +3,18 @@ using UnityEngine.UI;
 
 namespace UnityEditor.UI
 {
-    [CustomPropertyDrawer(typeof(FontData), true)]
     /// <summary>
-    /// This is a PropertyDrawer for FontData. It is implemented using the standard Unity PropertyDrawer framework
+    /// Custom property drawer for the <see cref="FontData"/> type.
     /// </summary>
+    /// <remarks>
+    /// This drawer displays the character and paragraph settings of a <see cref="Text"/> component, such as the font, font size, line spacing, alignment, and overflow settings.
+    /// Unity uses this drawer automatically for every serialized field of type <see cref="FontData"/>, including fields of derived types. You can derive from this class to customize how these fields appear.
+    /// It supports IMGUI in the **Inspector** window.
+    /// </remarks>
+    /// <seealso cref="PropertyDrawer"/>
+    /// <seealso cref="FontData"/>
+    /// <seealso cref="Text"/>
+    [CustomPropertyDrawer(typeof(FontData), true)]
     public class FontDataDrawer : PropertyDrawer
     {
         static private class Styles
@@ -107,6 +115,13 @@ namespace UnityEditor.UI
         private float m_VerticalOverflowHeight = 0f;
         private float m_AlignByGeometryHeight = 0f;
 
+        /// <summary>
+        /// Finds and caches the relative serialized properties of a <see cref="FontData"/>.
+        /// </summary>
+        /// <remarks>
+        /// <see cref="GetPropertyHeight"/> and <see cref="OnGUI"/> call this method each time they run, so the cached properties always match the property that Unity is drawing.
+        /// </remarks>
+        /// <param name="property">Serialized <see cref="FontData"/> property to find the relative properties of.</param>
         protected void Init(SerializedProperty property)
         {
             m_SupportEncoding = property.FindPropertyRelative("m_RichText");
@@ -123,6 +138,16 @@ namespace UnityEditor.UI
             m_AlignByGeometry = property.FindPropertyRelative("m_AlignByGeometry");
         }
 
+        /// <summary>
+        /// Calculates the height that the IMGUI property fields of a <see cref="FontData"/> need.
+        /// </summary>
+        /// <remarks>
+        /// The height includes the **Character** and **Paragraph** headers and all font fields.
+        /// When you enable **Best Fit**, the height also includes the **Min Size** and **Max Size** fields.
+        /// </remarks>
+        /// <param name="property">Serialized <see cref="FontData"/> property to calculate the height for.</param>
+        /// <param name="label">Label of the property.</param>
+        /// <returns>The height in pixels.</returns>
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
             Init(property);
@@ -159,6 +184,17 @@ namespace UnityEditor.UI
             return height;
         }
 
+        /// <summary>
+        /// Draws the property fields of a <see cref="FontData"/> in the **Inspector** window using IMGUI.
+        /// </summary>
+        /// <remarks>
+        /// Draws the **Character** section, which contains the **Font**, **Font Style**, **Font Size**, **Line Spacing**, and **Rich Text** fields.
+        /// Then draws the **Paragraph** section, which contains the **Alignment**, **Align By Geometry**, **Horizontal Overflow**, **Vertical Overflow**, and **Best Fit** fields.
+        /// When you enable **Best Fit**, it also draws the **Min Size** and **Max Size** fields.
+        /// </remarks>
+        /// <param name="position">Rectangle on the screen in which to draw the property fields.</param>
+        /// <param name="property">Serialized <see cref="FontData"/> property to draw.</param>
+        /// <param name="label">Label of the property.</param>
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
             Init(property);
