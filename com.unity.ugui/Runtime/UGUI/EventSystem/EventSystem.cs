@@ -141,6 +141,9 @@ namespace UnityEngine.EventSystems
 
                 m_SystemInputModules.RemoveAt(i);
             }
+
+            if (m_CurrentInputModule != null && !m_CurrentInputModule.IsActive())
+                ChangeEventModule(null);
         }
 
         private bool m_SelectionGuard;
