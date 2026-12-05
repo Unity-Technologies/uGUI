@@ -619,6 +619,9 @@ namespace TMPro
 
             value = value.Replace("\0", string.Empty); // remove embedded nulls
 
+            if (m_Text != null && value.Length < m_Text.Length)
+                m_HasTextBeenRemoved = true;
+
             m_Text = value;
 
             /*
@@ -2317,6 +2320,7 @@ namespace TMPro
                                 clipboard = GetSelectedString();
                             else
                                 clipboard = "";
+                            m_HasTextBeenRemoved = hasSelection;
                             Delete();
                             UpdateTouchKeyboardFromEditChanges();
                             SendOnValueChangedAndUpdateLabel();
@@ -4552,6 +4556,28 @@ namespace TMPro
 
                     m_TextComponent.rectTransform.anchoredPosition += new Vector2(offset, 0);
                     AssignPositioningIfNeeded();
+                }
+
+                // Scroll back down when the end of the text is above the bottom of the viewport.
+                float anchoredPositionY = m_TextComponent.rectTransform.anchoredPosition.y;
+                if (m_LineType != LineType.SingleLine && anchoredPositionY > 0.0001f)
+                {
+                    float textEndBottom;
+                    if (isAdvancedTextEnabled)
+                    {
+                        GetAdvancedTextCaretLocalLine(text.Length, out Vector2 textEndPosition, out _);
+                        textEndBottom = textEndPosition.y;
+                    }
+                    else
+                        textEndBottom = m_TextComponent.textInfo.characterInfo[ClampArrayIndex(m_TextComponent.textInfo.characterCount - 1)].descender;
+
+                    float textEndPositionY = localPosition.y + textViewportLocalPosition.y + m_TextComponent.rectTransform.localPosition.y + textEndBottom;
+                    float offset = Mathf.Min(textEndPositionY - viewportWSRect.yMin, anchoredPositionY);
+                    if (offset > 0)
+                    {
+                        m_TextComponent.rectTransform.anchoredPosition -= new Vector2(0, offset);
+                        AssignPositioningIfNeeded();
+                    }
                 }
 
                 m_HasTextBeenRemoved = false;
