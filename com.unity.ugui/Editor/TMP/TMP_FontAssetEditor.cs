@@ -216,7 +216,7 @@ namespace TMPro.EditorUtilities
         private SerializedProperty m_AtlasWidth_prop;
         private SerializedProperty m_AtlasHeight_prop;
         private SerializedProperty m_IsMultiAtlasTexturesEnabled_prop;
-        private SerializedProperty m_ClearDynamicDataOnBuild_prop;
+        private SerializedProperty m_DynamicDataPersistence_prop;
         private SerializedProperty m_GetFontFeatures_prop;
 
         private SerializedProperty fontWeights_prop;
@@ -275,7 +275,7 @@ namespace TMPro.EditorUtilities
             m_AtlasWidth_prop = serializedObject.FindProperty("m_AtlasWidth");
             m_AtlasHeight_prop = serializedObject.FindProperty("m_AtlasHeight");
             m_IsMultiAtlasTexturesEnabled_prop = serializedObject.FindProperty("m_IsMultiAtlasTexturesEnabled");
-            m_ClearDynamicDataOnBuild_prop = serializedObject.FindProperty("m_ClearDynamicDataOnBuild");
+            m_DynamicDataPersistence_prop = serializedObject.FindProperty("m_DynamicDataPersistence");
             m_GetFontFeatures_prop = serializedObject.FindProperty("m_GetFontFeatures");
 
             fontWeights_prop = serializedObject.FindProperty("m_FontWeightTable");
@@ -770,6 +770,7 @@ namespace TMPro.EditorUtilities
                         if (m_AtlasPopulationMode_prop.intValue == 0)
                         {
                             m_fontAsset.sourceFontFile = null;
+                            m_fontAsset.dynamicDataPersistence = UnityEngine.TextCore.Text.DynamicDataPersistence.Persistent;
 
                             //Set atlas textures to non readable.
                             for (int i = 0; i < m_fontAsset.atlasTextures.Length; i++)
@@ -814,6 +815,8 @@ namespace TMPro.EditorUtilities
 
                         if (isDatabaseRefreshRequired)
                             AssetDatabase.Refresh();
+
+                        TMP_EditorResourceManager.ConfigureAtlasTexturePersistence(m_fontAsset);
 
                         serializedObject.Update();
                         isAssetDirty = true;
@@ -864,7 +867,13 @@ namespace TMPro.EditorUtilities
                             m_MaterialPresetsRequireUpdate = true;
                             m_DisplayDestructiveChangeWarning = true;
                         }
-                        EditorGUILayout.PropertyField(m_ClearDynamicDataOnBuild_prop, new GUIContent("Clear Dynamic Data On Build", "Clears all dynamic data restoring the font asset back to its default creation and empty state."));
+                        EditorGUI.BeginChangeCheck();
+                        EditorGUILayout.PropertyField(m_DynamicDataPersistence_prop, new GUIContent("Dynamic Data", "What happens to glyphs generated while working in the Editor. Session Only: kept in memory, dropped on save, builds start with an empty atlas. Persistent: saved into the asset file and shipped in builds."));
+                        if (EditorGUI.EndChangeCheck())
+                        {
+                            serializedObject.ApplyModifiedProperties();
+                            TMP_EditorResourceManager.ConfigureAtlasTexturePersistence(m_fontAsset);
+                        }
                         EditorGUILayout.PropertyField(m_GetFontFeatures_prop, getFontFeaturesLabel);
 
                         EditorGUILayout.Space();

@@ -17,6 +17,35 @@ namespace TMPro
 
         IntPtr m_NativeFontAsset = IntPtr.Zero;
 
+        readonly struct NativeStyleSettings : IEquatable<NativeStyleSettings>
+        {
+            public byte italicStyle { get; }
+            public float boldStyle { get; }
+            public int boldSpacing { get; }
+            public byte tabSize { get; }
+            public int normalSpacingOffset { get; }
+
+            public NativeStyleSettings(TMP_FontAsset fontAsset)
+            {
+                italicStyle = fontAsset.italicStyle;
+                boldStyle = fontAsset.boldStyle;
+                boldSpacing = (int)(fontAsset.boldSpacing * 64.0f);
+                tabSize = fontAsset.tabSize;
+                normalSpacingOffset = (int)(fontAsset.normalSpacingOffset * 64.0f);
+            }
+
+            public bool Equals(NativeStyleSettings other)
+            {
+                return italicStyle == other.italicStyle
+                    && boldStyle == other.boldStyle
+                    && boldSpacing == other.boldSpacing
+                    && tabSize == other.tabSize
+                    && normalSpacingOffset == other.normalSpacingOffset;
+            }
+        }
+
+        NativeStyleSettings m_NativeStyleSettings;
+
         internal IntPtr nativeFontAsset
         {
             get
@@ -51,7 +80,28 @@ namespace TMPro
             sourceFontEditorRef = SourceFont_EditorRef;
 #endif
 
-            m_NativeFontAsset = TextCoreFontAsset.CreateNativeFontAsset(m_FaceInfo, m_SourceFontFile, sourceFontEditorRef, m_SourceFontFilePath, this.GetEntityId(), fallbacks, regularWeights, italicWeights, m_AtlasRenderMode, italicStyle, boldStyle, (int)(boldSpacing * 64.0f), tabSize, (int)(normalSpacingOffset * 64.0f), this);
+            m_NativeStyleSettings = new NativeStyleSettings(this);
+            m_NativeFontAsset = TextCoreFontAsset.CreateNativeFontAsset(m_FaceInfo, m_SourceFontFile, sourceFontEditorRef, m_SourceFontFilePath, this.GetEntityId(), fallbacks, regularWeights, italicWeights, m_AtlasRenderMode, m_NativeStyleSettings.italicStyle, m_NativeStyleSettings.boldStyle, m_NativeStyleSettings.boldSpacing, m_NativeStyleSettings.tabSize, m_NativeStyleSettings.normalSpacingOffset, this);
+        }
+
+        internal void SyncNativeStyleSettings()
+        {
+            if (m_NativeFontAsset == IntPtr.Zero)
+                return;
+
+            var style = new NativeStyleSettings(this);
+            if (!style.Equals(m_NativeStyleSettings))
+                UpdateNativeStyleSettings(style);
+        }
+
+        void UpdateNativeStyleSettings(NativeStyleSettings style)
+        {
+            TextCoreFontAsset.UpdateNativeItalicAngle(m_NativeFontAsset, style.italicStyle);
+            TextCoreFontAsset.UpdateNativeBoldWeight(m_NativeFontAsset, style.boldStyle);
+            TextCoreFontAsset.UpdateNativeBoldSpacing(m_NativeFontAsset, style.boldSpacing);
+            TextCoreFontAsset.UpdateNativeTabMultiple(m_NativeFontAsset, style.tabSize);
+            TextCoreFontAsset.UpdateNativeNormalSpacingOffset(m_NativeFontAsset, style.normalSpacingOffset);
+            m_NativeStyleSettings = style;
         }
 
         void OnDisable()
@@ -75,11 +125,7 @@ namespace TMPro
 
             TextCoreFontAsset.UpdateNativeFaceInfo(m_NativeFontAsset, m_FaceInfo);
             TextCoreFontAsset.UpdateNativeRenderMode(m_NativeFontAsset, m_AtlasRenderMode);
-            TextCoreFontAsset.UpdateNativeItalicAngle(m_NativeFontAsset, italicStyle);
-            TextCoreFontAsset.UpdateNativeBoldWeight(m_NativeFontAsset, boldStyle);
-            TextCoreFontAsset.UpdateNativeBoldSpacing(m_NativeFontAsset, (int)(boldSpacing * 64.0f));
-            TextCoreFontAsset.UpdateNativeTabMultiple(m_NativeFontAsset, tabSize);
-            TextCoreFontAsset.UpdateNativeNormalSpacingOffset(m_NativeFontAsset, (int)(normalSpacingOffset * 64.0f));
+            UpdateNativeStyleSettings(new NativeStyleSettings(this));
         }
 
         internal void UpdateNativeFallbacks()

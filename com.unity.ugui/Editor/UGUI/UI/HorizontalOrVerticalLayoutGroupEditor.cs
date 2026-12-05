@@ -5,12 +5,16 @@ using UnityEditor.AnimatedValues;
 
 namespace UnityEditor.UI
 {
+    /// <summary>
+    /// Custom Editor for the HorizontalLayoutGroup and VerticalLayoutGroup Components.
+    /// Extend this class to write a custom editor for a component derived from HorizontalOrVerticalLayoutGroup.
+    /// </summary>
+    /// <remarks>
+    /// This editor displays the padding, spacing, child alignment, and arrangement properties of the <see cref="HorizontalOrVerticalLayoutGroup"/>.
+    /// It also displays the **Control Child Size**, **Use Child Scale**, and **Child Force Expand** settings, each with separate width and height toggles.
+    /// </remarks>
     [CustomEditor(typeof(HorizontalOrVerticalLayoutGroup), true)]
     [CanEditMultipleObjects]
-    /// <summary>
-    /// Custom Editor for the HorizontalOrVerticalLayoutGroupEditor Component.
-    /// Extend this class to write a custom editor for a component derived from HorizontalOrVerticalLayoutGroupEditor.
-    /// </summary>
     public class HorizontalOrVerticalLayoutGroupEditor : Editor
     {
         SerializedProperty m_Padding;
@@ -24,6 +28,13 @@ namespace UnityEditor.UI
         SerializedProperty m_ChildForceExpandHeight;
         SerializedProperty m_ReverseArrangement;
 
+        /// <summary>
+        /// Initializes the serialized properties that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected virtual void OnEnable()
         {
             m_Padding = serializedObject.FindProperty("m_Padding");
@@ -38,6 +49,13 @@ namespace UnityEditor.UI
             m_ReverseArrangement = serializedObject.FindProperty("m_ReverseArrangement");
         }
 
+        /// <summary>
+        /// Draws the Inspector for the <see cref="HorizontalOrVerticalLayoutGroup"/> component.
+        /// </summary>
+        /// <remarks>
+        /// Draws the **Padding**, **Spacing**, **Child Alignment**, and **Reverse Arrangement** properties.
+        /// Then draws the width and height toggles for **Control Child Size**, **Use Child Scale**, and **Child Force Expand**.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             serializedObject.Update();

@@ -4,12 +4,16 @@ using UnityEngine.UI;
 
 namespace UnityEditor.UI
 {
-    [CanEditMultipleObjects]
-    [CustomEditor(typeof(InputField), true)]
     /// <summary>
     /// Custom Editor for the InputField Component.
     /// Extend this class to write a custom editor for a component derived from InputField.
     /// </summary>
+    /// <remarks>
+    /// This editor draws the <see cref="Selectable"/> properties of the <see cref="InputField"/>, followed by its text, content type, caret, selection, and event properties.
+    /// The Inspector displays only the properties that apply to the selected **Content Type** and **Line Type**.
+    /// </remarks>
+    [CanEditMultipleObjects]
+    [CustomEditor(typeof(InputField), true)]
     public class InputFieldEditor : SelectableEditor
     {
         SerializedProperty m_TextComponent;
@@ -37,6 +41,13 @@ namespace UnityEditor.UI
 
         GUIContent m_EndEditContent = new GUIContent("On End Edit");
 
+        /// <summary>
+        /// Initializes the serialized properties and animated values that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected override void OnEnable()
         {
             base.OnEnable();
@@ -65,12 +76,26 @@ namespace UnityEditor.UI
             m_CustomColor.valueChanged.AddListener(Repaint);
         }
 
+        /// <summary>
+        /// Releases the listeners that <see cref="OnEnable"/> registered.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is disabled.
+        /// If you override this method, call the base implementation.
+        /// </remarks>
         protected override void OnDisable()
         {
             base.OnDisable();
             m_CustomColor.valueChanged.RemoveListener(Repaint);
         }
 
+        /// <summary>
+        /// Draws the Inspector for the <see cref="InputField"/> component.
+        /// </summary>
+        /// <remarks>
+        /// Calls <see cref="SelectableEditor.OnInspectorGUI"/> to draw the <see cref="Selectable"/> properties.
+        /// Then draws the text, content type, caret, and selection properties, followed by the **On Value Changed**, **On End Edit**, and **On Submit** events.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             serializedObject.Update();

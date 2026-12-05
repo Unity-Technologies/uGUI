@@ -8,11 +8,19 @@ using UnityEditor.AnimatedValues;
 
 namespace UnityEditor.UI
 {
-    [CustomEditor(typeof(Selectable), true)]
     /// <summary>
-    /// Custom Editor for the Selectable Component.
+    /// Custom Editor for the <see cref="Selectable"/> component.
     /// Extend this class to write a custom editor for a component derived from Selectable.
     /// </summary>
+    /// <remarks>
+    /// This editor displays the **Interactable**, **Transition**, and **Navigation** properties of a <see cref="Selectable"/>.
+    /// The Inspector displays only the transition properties that apply to the selected **Transition** type.
+    /// The **Visualize** button shows the navigation flow between selectable UI elements in the Scene view.
+    ///
+    /// Components that derive from <see cref="Selectable"/> can use this editor without a custom editor of their own.
+    /// In that case, the Inspector also draws the serialized properties that the derived class declares.
+    /// </remarks>
+    [CustomEditor(typeof(Selectable), true)]
     public class SelectableEditor : Editor
     {
         SerializedProperty m_Script;
@@ -41,6 +49,14 @@ namespace UnityEditor.UI
         // Also update this guy in OnEnable. This makes the inherited classes from Selectable not require a CustomEditor.
         private string[] m_PropertyPathToExcludeForChildClasses;
 
+        /// <summary>
+        /// Initializes the serialized properties and animated values that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// This method also registers the editor to draw the navigation visualization in the Scene view.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected virtual void OnEnable()
         {
             m_Script                = serializedObject.FindProperty("m_Script");
@@ -78,6 +94,14 @@ namespace UnityEditor.UI
             s_ShowNavigation = EditorPrefs.GetBool(s_ShowNavigationKey);
         }
 
+        /// <summary>
+        /// Releases the listeners that <see cref="OnEnable"/> registered.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is disabled.
+        /// This method also unregisters the editor from the navigation visualization in the Scene view.
+        /// If you override this method, call the base implementation.
+        /// </remarks>
         protected virtual void OnDisable()
         {
             m_ShowColorTint.valueChanged.RemoveListener(Repaint);
@@ -99,6 +123,15 @@ namespace UnityEditor.UI
             return (Selectable.Transition)transition.enumValueIndex;
         }
 
+        /// <summary>
+        /// Draws the Inspector for the <see cref="Selectable"/> component.
+        /// </summary>
+        /// <remarks>
+        /// Draws the **Interactable** and **Transition** properties, and the properties for the selected transition type.
+        /// Displays a warning if the transition type requires a target graphic that isn't assigned.
+        /// For the **Animation** transition, also draws an **Auto Generate Animation** button when no Animator Controller is assigned.
+        /// Then draws the **Navigation** property, the **Visualize** button, and any serialized properties that a derived class declares.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             serializedObject.Update();

@@ -1064,12 +1064,7 @@ namespace UnityEngine.UI
                 return;
             }
 
-            Texture2D alphaTex = activeSprite.associatedAlphaSplitTexture;
-
-            if (alphaTex != null)
-            {
-                canvasRenderer.SetAlphaTexture(alphaTex);
-            }
+            canvasRenderer.SetAlphaTexture(activeSprite.associatedAlphaSplitTexture);
 
             SetSecondaryTextures(canvasRenderer);
         }

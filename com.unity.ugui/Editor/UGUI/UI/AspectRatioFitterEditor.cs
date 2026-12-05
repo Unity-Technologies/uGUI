@@ -5,12 +5,16 @@ using UnityEngine.UI;
 
 namespace UnityEditor.UI
 {
-    [CustomEditor(typeof(AspectRatioFitter), true)]
-    [CanEditMultipleObjects]
     /// <summary>
     ///   Custom Editor for the AspectRatioFitter component.
     ///   Extend this class to write a custom editor for a component derived from AspectRatioFitter.
     /// </summary>
+    /// <remarks>
+    /// This editor displays the **Aspect Mode** and **Aspect Ratio** properties of the <see cref="AspectRatioFitter"/> component.
+    /// The Inspector displays a warning if the selected aspect mode can't apply to the GameObject.
+    /// </remarks>
+    [CustomEditor(typeof(AspectRatioFitter), true)]
+    [CanEditMultipleObjects]
     public class AspectRatioFitterEditor : SelfControllerEditor
     {
         SerializedProperty m_AspectMode;
@@ -20,6 +24,13 @@ namespace UnityEditor.UI
         AnimBool m_ModeBool;
         private AspectRatioFitter aspectRatioFitter;
 
+        /// <summary>
+        /// Initializes the serialized properties and animated values that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected virtual void OnEnable()
         {
             m_AspectMode = serializedObject.FindProperty("m_AspectMode");
@@ -30,6 +41,14 @@ namespace UnityEditor.UI
             m_ModeBool.valueChanged.AddListener(Repaint);
         }
 
+        /// <summary>
+        /// Draws the Inspector for the <see cref="AspectRatioFitter"/> component.
+        /// </summary>
+        /// <remarks>
+        /// Draws the **Aspect Mode** property, and the **Aspect Ratio** property when an aspect mode is selected.
+        /// Displays a warning if the GameObject has no parent for the selected aspect mode, or if the component is on a Canvas with a fixed width and height.
+        /// Then calls <see cref="SelfControllerEditor.OnInspectorGUI"/> to draw any layout warnings.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
@@ -54,6 +73,13 @@ namespace UnityEditor.UI
             base.OnInspectorGUI();
         }
 
+        /// <summary>
+        /// Releases the references and listeners that <see cref="OnEnable"/> created.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is disabled.
+        /// If you override this method, call the base implementation.
+        /// </remarks>
         protected virtual void OnDisable()
         {
             aspectRatioFitter = null;

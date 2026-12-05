@@ -4,12 +4,16 @@ using UnityEngine.UI;
 
 namespace UnityEditor.UI
 {
-    [CustomEditor(typeof(Scrollbar), true)]
-    [CanEditMultipleObjects]
     /// <summary>
     /// Custom Editor for the Scrollbar Component.
     /// Extend this class to write a custom editor for a component derived from Scrollbar.
     /// </summary>
+    /// <remarks>
+    /// This editor draws the <see cref="Selectable"/> properties of the <see cref="Scrollbar"/>, followed by its handle, direction, value, size, step, and event properties.
+    /// The Inspector displays a warning if the scrollbar direction conflicts with the navigation settings.
+    /// </remarks>
+    [CustomEditor(typeof(Scrollbar), true)]
+    [CanEditMultipleObjects]
     public class ScrollbarEditor : SelectableEditor
     {
         SerializedProperty m_HandleRect;
@@ -19,6 +23,13 @@ namespace UnityEditor.UI
         SerializedProperty m_NumberOfSteps;
         SerializedProperty m_OnValueChanged;
 
+        /// <summary>
+        /// Initializes the serialized properties that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected override void OnEnable()
         {
             base.OnEnable();
@@ -31,6 +42,13 @@ namespace UnityEditor.UI
             m_OnValueChanged    = serializedObject.FindProperty("m_OnValueChanged");
         }
 
+        /// <summary>
+        /// Draws the Inspector for the <see cref="Scrollbar"/> component.
+        /// </summary>
+        /// <remarks>
+        /// Calls <see cref="SelectableEditor.OnInspectorGUI"/> to draw the <see cref="Selectable"/> properties, then draws the **Handle Rect** field.
+        /// When you assign a handle, it also draws the **Direction**, **Value**, **Size**, and **Number Of Steps** properties, followed by the **On Value Changed** events.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             base.OnInspectorGUI();

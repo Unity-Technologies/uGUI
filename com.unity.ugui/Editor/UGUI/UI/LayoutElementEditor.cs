@@ -6,12 +6,16 @@ using UnityEngine.UIElements;
 
 namespace UnityEditor.UI
 {
-    [CustomEditor(typeof(LayoutElement), true)]
-    [CanEditMultipleObjects]
     /// <summary>
     ///   Custom editor for the LayoutElement component.
     ///   Extend this class to write a custom editor for a component derived from LayoutElement.
     /// </summary>
+    /// <remarks>
+    /// This editor displays the **Ignore Layout** property and the minimum, maximum, preferred, and flexible sizes of the <see cref="LayoutElement"/>, along with its **Layout Priority**.
+    /// Each size property has a toggle that enables or disables it.
+    /// </remarks>
+    [CustomEditor(typeof(LayoutElement), true)]
+    [CanEditMultipleObjects]
     public class LayoutElementEditor : Editor
     {
         //Shared layout constants: defined once so every row's layout is identical.
@@ -31,6 +35,13 @@ namespace UnityEditor.UI
         SerializedProperty m_FlexibleHeight;
         SerializedProperty m_LayoutPriority;
 
+        /// <summary>
+        /// Initializes the serialized properties that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected virtual void OnEnable()
         {
             m_IgnoreLayout = serializedObject.FindProperty("m_IgnoreLayout");

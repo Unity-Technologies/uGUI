@@ -2,12 +2,15 @@ using UnityEngine.UI;
 
 namespace UnityEditor.UI
 {
-    [CustomEditor(typeof(Dropdown), true)]
-    [CanEditMultipleObjects]
     /// <summary>
-    /// Custom editor for the Dropdown component
+    /// Custom editor for the Dropdown component.
     /// Extend this class to write a custom editor for a component derived from Dropdown.
     /// </summary>
+    /// <remarks>
+    /// This editor draws the <see cref="Selectable"/> properties of the <see cref="Dropdown"/>, followed by its template, caption, item, option, and event properties.
+    /// </remarks>
+    [CustomEditor(typeof(Dropdown), true)]
+    [CanEditMultipleObjects]
     public class DropdownEditor : SelectableEditor
     {
         SerializedProperty m_Template;
@@ -20,6 +23,13 @@ namespace UnityEditor.UI
         SerializedProperty m_Options;
         SerializedProperty m_AlphaFadeSpeed;
 
+        /// <summary>
+        /// Initializes the serialized properties that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected override void OnEnable()
         {
             base.OnEnable();
@@ -34,6 +44,13 @@ namespace UnityEditor.UI
             m_AlphaFadeSpeed = serializedObject.FindProperty("m_AlphaFadeSpeed");
         }
 
+        /// <summary>
+        /// Draws the Inspector for the <see cref="Dropdown"/> component.
+        /// </summary>
+        /// <remarks>
+        /// Calls <see cref="SelectableEditor.OnInspectorGUI"/> to draw the <see cref="Selectable"/> properties.
+        /// Then draws the template, caption, item, value, fade speed, and option properties, and the **On Value Changed** event.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             base.OnInspectorGUI();

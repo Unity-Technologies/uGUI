@@ -10,6 +10,14 @@ namespace UnityEditor.UI
     {
         static string s_Warning = "Parent has a type of layout group component. A child of a layout group should not have a {0} component, since it should be driven by the layout group.";
 
+        /// <summary>
+        /// Draws a warning in the Inspector if a layout group drives the inspected component.
+        /// </summary>
+        /// <remarks>
+        /// Displays a warning if the parent of any inspected GameObject has an enabled <see cref="ILayoutGroup"/> component, because the layout group controls the size of its children.
+        /// Components that implement <see cref="ILayoutIgnorer"/> and ignore layout don't trigger the warning.
+        /// Derived editors call this method after they draw their own properties.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             bool anyHaveLayoutParent = false;

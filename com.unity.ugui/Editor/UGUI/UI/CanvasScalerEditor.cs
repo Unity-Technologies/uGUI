@@ -3,12 +3,17 @@ using UnityEngine.UI;
 
 namespace UnityEditor.UI
 {
-    [CustomEditor(typeof(CanvasScaler), true)]
-    [CanEditMultipleObjects]
     /// <summary>
     ///   Custom Editor for the CanvasScaler component.
     ///   Extend this class to write a custom editor for a component derived from CanvasScaler.
     /// </summary>
+    /// <remarks>
+    /// This editor displays the properties that apply to the selected **UI Scale Mode** of the <see cref="CanvasScaler"/>.
+    /// For a Canvas in world space, it displays only the pixels per unit properties.
+    /// The Inspector displays a warning if the Canvas isn't a root Canvas, because Unity only scales root Canvases.
+    /// </remarks>
+    [CustomEditor(typeof(CanvasScaler), true)]
+    [CanEditMultipleObjects]
     public class CanvasScalerEditor : Editor
     {
         SerializedProperty m_UiScaleMode;
@@ -49,6 +54,14 @@ namespace UnityEditor.UI
         private static Styles s_Styles;
         private bool bIsPreset;
 
+        /// <summary>
+        /// Initializes the serialized properties that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// This method also checks whether the target is a preset.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected virtual void OnEnable()
         {
             m_UiScaleMode = serializedObject.FindProperty("m_UiScaleMode");
@@ -69,6 +82,14 @@ namespace UnityEditor.UI
                 bIsPreset = m_SerializedObject.targetObject is Component ? ((int)(m_SerializedObject.targetObject as Component).gameObject.hideFlags == 93) : !AssetDatabase.Contains(m_SerializedObject.targetObject);
         }
 
+        /// <summary>
+        /// Draws the Inspector for the <see cref="CanvasScaler"/> component.
+        /// </summary>
+        /// <remarks>
+        /// For a Canvas in world space, draws the **Dynamic Pixels Per Unit** and **Reference Pixels Per Unit** properties.
+        /// Otherwise, draws the **UI Scale Mode** property and the properties that apply to the selected mode.
+        /// Displays a warning if any selected Canvas isn't a root Canvas.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             if (s_Styles == null)

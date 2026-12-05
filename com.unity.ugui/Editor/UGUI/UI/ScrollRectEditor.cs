@@ -4,12 +4,16 @@ using UnityEditor.AnimatedValues;
 
 namespace UnityEditor.UI
 {
-    [CustomEditor(typeof(ScrollRect), true)]
-    [CanEditMultipleObjects]
     /// <summary>
     /// Custom Editor for the ScrollRect Component.
     /// Extend this class to write a custom editor for a component derived from ScrollRect.
     /// </summary>
+    /// <remarks>
+    /// This editor displays the content, scrolling, movement, viewport, scrollbar, and event properties of the <see cref="ScrollRect"/>.
+    /// The Inspector displays an error if a scrollbar uses the **Auto Hide And Expand Viewport** visibility mode, but the viewport or the scrollbar isn't a child of the ScrollRect.
+    /// </remarks>
+    [CustomEditor(typeof(ScrollRect), true)]
+    [CanEditMultipleObjects]
     public class ScrollRectEditor : Editor
     {
         SerializedProperty m_Content;
@@ -34,6 +38,13 @@ namespace UnityEditor.UI
         static string s_HError = "For this visibility mode, the Viewport property and the Horizontal Scrollbar property both needs to be set to a Rect Transform that is a child to the Scroll Rect.";
         static string s_VError = "For this visibility mode, the Viewport property and the Vertical Scrollbar property both needs to be set to a Rect Transform that is a child to the Scroll Rect.";
 
+        /// <summary>
+        /// Initializes the serialized properties and animated values that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected virtual void OnEnable()
         {
             m_Content               = serializedObject.FindProperty("m_Content");
@@ -58,6 +69,13 @@ namespace UnityEditor.UI
             SetAnimBools(true);
         }
 
+        /// <summary>
+        /// Releases the listeners that <see cref="OnEnable"/> registered.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is disabled.
+        /// If you override this method, call the base implementation.
+        /// </remarks>
         protected virtual void OnDisable()
         {
             m_ShowElasticity.valueChanged.RemoveListener(Repaint);
@@ -95,6 +113,14 @@ namespace UnityEditor.UI
             }
         }
 
+        /// <summary>
+        /// Draws the Inspector for the <see cref="ScrollRect"/> component.
+        /// </summary>
+        /// <remarks>
+        /// Draws the **Content**, scrolling direction, **Movement Type**, **Inertia**, and **Scroll Sensitivity** properties.
+        /// Then draws the **Viewport** and scrollbar properties, followed by the **On Value Changed** events.
+        /// The **Elasticity** property appears only when you set **Movement Type** to **Elastic**, and **Deceleration Rate** appears only when you enable **Inertia**.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             SetAnimBools(false);

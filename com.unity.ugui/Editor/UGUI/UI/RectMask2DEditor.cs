@@ -3,12 +3,15 @@ using UnityEngine.UI;
 
 namespace UnityEditor.UI
 {
+    /// <summary>
+    /// Custom editor for the RectMask2D component.
+    /// Extend this class to write a custom editor for a component derived from RectMask2D.
+    /// </summary>
+    /// <remarks>
+    /// This editor displays the **Padding** and **Softness** properties of the <see cref="RectMask2D"/>.
+    /// </remarks>
     [CustomEditor(typeof(RectMask2D), true)]
     [CanEditMultipleObjects]
-    /// <summary>
-    /// Custom editor for the RectMask2d component.
-    /// Extend this class to write a custom editor for a component derived from Mask.
-    /// </summary>
     public class RectMask2DEditor : Editor
     {
         SerializedProperty m_Padding;
@@ -23,6 +26,13 @@ namespace UnityEditor.UI
         static private bool m_ShowOffsets = false;
         static private bool m_ShowSoftness = true;
 
+        /// <summary>
+        /// Initializes the serialized properties and GUI content that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected virtual void OnEnable()
         {
             m_PaddingContent = L10n.TextContent("Padding", null, null, null);
@@ -35,6 +45,12 @@ namespace UnityEditor.UI
             m_Softness = serializedObject.FindProperty("m_Softness");
         }
 
+        /// <summary>
+        /// Draws the Inspector for the <see cref="RectMask2D"/> component.
+        /// </summary>
+        /// <remarks>
+        /// Draws the **Padding** and **Softness** foldouts. Both contain **Left**, **Right**, **Top**, and **Bottom** fields.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             m_ShowOffsets = EditorGUILayout.Foldout(m_ShowOffsets, m_PaddingContent, true);

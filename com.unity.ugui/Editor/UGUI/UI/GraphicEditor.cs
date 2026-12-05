@@ -14,14 +14,47 @@ namespace UnityEditor.UI
     [CanEditMultipleObjects]
     public class GraphicEditor : Editor
     {
+        /// <summary>
+        /// Serialized property for the script that the inspected <see cref="Graphic"/> uses.
+        /// </summary>
         protected SerializedProperty m_Script;
+
+        /// <summary>
+        /// Serialized property for the base color of the <see cref="Graphic"/>.
+        /// </summary>
         protected SerializedProperty m_Color;
+
+        /// <summary>
+        /// Serialized property for the material that renders the <see cref="Graphic"/>.
+        /// </summary>
         protected SerializedProperty m_Material;
+
+        /// <summary>
+        /// Serialized property that determines whether the <see cref="Graphic"/> is a raycasts target.
+        /// </summary>
         protected SerializedProperty m_RaycastTarget;
+
+        /// <summary>
+        /// Serialized property for the padding applied to the raycast area of the <see cref="Graphic"/>.
+        /// </summary>
+        /// <remarks>
+        /// The padding is a <see cref="Vector4"/> whose components are the left, bottom, right, and top padding, in that order.
+        /// </remarks>
         protected SerializedProperty m_RaycastPadding;
+
+        /// <summary>
+        /// Serialized property that determines whether masks can affect the <see cref="Graphic"/>.
+        /// </summary>
         protected SerializedProperty m_Maskable;
 
         private GUIContent m_CorrectButtonContent;
+
+        /// <summary>
+        /// Animated value that controls the visibility of the **Set Native Size** button.
+        /// </summary>
+        /// <remarks>
+        /// To change this value, use <see cref="SetShowNativeSize"/>.
+        /// </remarks>
         protected AnimBool m_ShowNativeSize;
 
         GUIContent m_PaddingContent;
@@ -31,6 +64,14 @@ namespace UnityEditor.UI
         GUIContent m_BottomContent;
         static private bool m_ShowPadding = false;
 
+        /// <summary>
+        /// Releases the listeners that <see cref="OnEnable"/> registered.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is disabled.
+        /// This method stops drawing the raycast padding in the Scene view.
+        /// If you override this method, call the base implementation.
+        /// </remarks>
         protected virtual void OnDisable()
         {
             Tools.hidden = false;
@@ -38,6 +79,14 @@ namespace UnityEditor.UI
             SceneView.duringSceneGui -= DrawAnchorsOnSceneView;
         }
 
+        /// <summary>
+        /// Initializes the serialized properties, GUI content, and animated values that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// This method also registers a callback that draws the raycast padding of the <see cref="Graphic"/> in the Scene view.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected virtual void OnEnable()
         {
             m_CorrectButtonContent = L10n.TextContent("Set Native Size", "Sets the size to match the content.", null, null);
@@ -60,6 +109,12 @@ namespace UnityEditor.UI
             SceneView.duringSceneGui += DrawAnchorsOnSceneView;
         }
 
+        /// <summary>
+        /// Draws the Inspector for the <see cref="Graphic"/> component.
+        /// </summary>
+        /// <remarks>
+        /// Draws the script field, followed by the controls from <see cref="AppearanceControlsGUI"/>, <see cref="RaycastControlsGUI"/>, and <see cref="MaskableControlsGUI"/>.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
@@ -139,6 +194,12 @@ namespace UnityEditor.UI
             EditorGUILayout.EndFadeGroup();
         }
 
+        /// <summary>
+        /// Draws the **Maskable** property of the <see cref="Graphic"/>.
+        /// </summary>
+        /// <remarks>
+        /// When you enable **Maskable**, masks such as <see cref="Mask"/> and <see cref="RectMask2D"/> can affect the <see cref="Graphic"/>.
+        /// </remarks>
         protected void MaskableControlsGUI()
         {
             EditorGUILayout.PropertyField(m_Maskable);

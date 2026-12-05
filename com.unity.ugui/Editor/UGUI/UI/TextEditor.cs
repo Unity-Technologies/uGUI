@@ -3,17 +3,28 @@ using UnityEngine.UI;
 
 namespace UnityEditor.UI
 {
-    [CustomEditor(typeof(Text), true)]
-    [CanEditMultipleObjects]
     /// <summary>
     /// Custom Editor for the Text Component.
     /// Extend this class to write a custom editor for a component derived from Text.
     /// </summary>
+    /// <remarks>
+    /// This editor displays the text, font settings, appearance, raycast, and mask properties of the <see cref="Text"/> component.
+    /// <see cref="FontDataDrawer"/> draws the font settings.
+    /// </remarks>
+    [CustomEditor(typeof(Text), true)]
+    [CanEditMultipleObjects]
     public class TextEditor : GraphicEditor
     {
         SerializedProperty m_Text;
         SerializedProperty m_FontData;
 
+        /// <summary>
+        /// Initializes the serialized properties that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected override void OnEnable()
         {
             base.OnEnable();
@@ -21,6 +32,12 @@ namespace UnityEditor.UI
             m_FontData = serializedObject.FindProperty("m_FontData");
         }
 
+        /// <summary>
+        /// Draws the Inspector for the <see cref="Text"/> component.
+        /// </summary>
+        /// <remarks>
+        /// Draws the **Text** property and the font settings, followed by the appearance, raycast, and mask controls.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             serializedObject.Update();

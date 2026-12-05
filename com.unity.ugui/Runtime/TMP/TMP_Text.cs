@@ -1643,6 +1643,7 @@ namespace TMPro
 
         private static readonly char[] m_htmlTag = new char[128]; // Maximum length of rich text tag. This is pre-allocated to avoid GC.
         private static readonly RichTextTagAttribute[] m_xmlAttribute = new RichTextTagAttribute[8];
+        static TextProcessingElement[] s_TagScanElements;
         private static readonly float[] m_attributeParameterValues = new float[16];
 
         protected float tag_LineIndent = 0;
@@ -2375,7 +2376,7 @@ namespace TMPro
                 InsertOpeningStyleTag(style, ref m_TextProcessingArray, ref writeIndex);
 
             tag_NoParsing = false;
-            bool wasAnchorElementStyleApplied = false;
+            bool isAnchorStyleOpen = false;
 
             for (int readIndex = 0; readIndex < srcLength; readIndex++)
             {
@@ -2397,68 +2398,33 @@ namespace TMPro
 
                         case 110: // \n
                             if (!m_parseCtrlCharacters) break;
-                            m_TextProcessingArray[writeIndex] = new TextProcessingElement
-                            {
-                                elementType = TextProcessingElementType.TextCharacterElement,
-                                stringIndex = readIndex,
-                                length = 1,
-                                unicode = 10
-                            };
+                            AppendTextCharacter(ref writeIndex, readIndex, 1, 10);
                             readIndex += 1;
-                            writeIndex += 1;
                             continue;
 
                         case 114: // \r
                             if (!m_parseCtrlCharacters) break;
-                            m_TextProcessingArray[writeIndex] = new TextProcessingElement
-                            {
-                                elementType = TextProcessingElementType.TextCharacterElement,
-                                stringIndex = readIndex,
-                                length = 1,
-                                unicode = 13
-                            };
+                            AppendTextCharacter(ref writeIndex, readIndex, 1, 13);
                             readIndex += 1;
-                            writeIndex += 1;
                             continue;
 
                         case 116: // \t
                             if (!m_parseCtrlCharacters) break;
-                            m_TextProcessingArray[writeIndex] = new TextProcessingElement
-                            {
-                                elementType = TextProcessingElementType.TextCharacterElement,
-                                stringIndex = readIndex,
-                                length = 1,
-                                unicode = 9
-                            };
+                            AppendTextCharacter(ref writeIndex, readIndex, 1, 9);
                             readIndex += 1;
-                            writeIndex += 1;
                             continue;
 
                         case 118: // \v
                             if (!m_parseCtrlCharacters) break;
-                            m_TextProcessingArray[writeIndex] = new TextProcessingElement
-                            {
-                                elementType = TextProcessingElementType.TextCharacterElement,
-                                stringIndex = readIndex,
-                                length = 1,
-                                unicode = 11
-                            };
+                            AppendTextCharacter(ref writeIndex, readIndex, 1, 11);
                             readIndex += 1;
-                            writeIndex += 1;
                             continue;
 
                         case 117: // \u0000
                             if (srcLength > readIndex + 5 && IsValidUTF16(backingArray, readIndex + 2))
                             {
-                                m_TextProcessingArray[writeIndex] = new TextProcessingElement
-                                {
-                                    elementType = TextProcessingElementType.TextCharacterElement,
-                                    stringIndex = readIndex,
-                                    length = 6,
-                                    unicode = GetUTF16(backingArray, readIndex + 2)
-                                };
+                                AppendTextCharacter(ref writeIndex, readIndex, 6, GetUTF16(backingArray, readIndex + 2));
                                 readIndex += 5;
-                                writeIndex += 1;
                                 continue;
                             }
                             break;
@@ -2466,15 +2432,8 @@ namespace TMPro
                         case 85: // \U00000000
                             if (srcLength > readIndex + 9 && IsValidUTF32(backingArray, readIndex + 2))
                             {
-                                m_TextProcessingArray[writeIndex] = new TextProcessingElement
-                                {
-                                    elementType = TextProcessingElementType.TextCharacterElement,
-                                    stringIndex = readIndex,
-                                    length = 10,
-                                    unicode = GetUTF32(backingArray, readIndex + 2)
-                                };
+                                AppendTextCharacter(ref writeIndex, readIndex, 10, GetUTF32(backingArray, readIndex + 2));
                                 readIndex += 9;
-                                writeIndex += 1;
                                 continue;
                             }
                             break;
@@ -2485,10 +2444,8 @@ namespace TMPro
                 // Handle surrogate pair conversion
                 if (c >= CodePoint.HIGH_SURROGATE_START && c <= CodePoint.HIGH_SURROGATE_END && srcLength > readIndex + 1 && backingArray[readIndex + 1] >= CodePoint.LOW_SURROGATE_START && backingArray[readIndex + 1] <= CodePoint.LOW_SURROGATE_END)
                 {
-                    m_TextProcessingArray[writeIndex] = new TextProcessingElement { elementType = TextProcessingElementType.TextCharacterElement, stringIndex = readIndex, length = 2, unicode = TMP_TextParsingUtilities.ConvertToUTF32(c, backingArray[readIndex + 1]) };
-
+                    AppendTextCharacter(ref writeIndex, readIndex, 2, TMP_TextParsingUtilities.ConvertToUTF32(c, backingArray[readIndex + 1]));
                     readIndex += 1;
-                    writeIndex += 1;
                     continue;
                 }
 
@@ -2509,79 +2466,37 @@ namespace TMPro
 
                         case MarkupTag.BR:
                             if (tag_NoParsing) break;
-                            m_TextProcessingArray[writeIndex] = new TextProcessingElement
-                            {
-                                elementType = TextProcessingElementType.TextCharacterElement,
-                                stringIndex = readIndex,
-                                length = 4,
-                                unicode = 10
-                            };
-                            writeIndex += 1;
+                            AppendTextCharacter(ref writeIndex, readIndex, 4, 10);
                             readIndex += 3;
                             continue;
 
                         case MarkupTag.CR:
                             if (tag_NoParsing) break;
-                            m_TextProcessingArray[writeIndex] = new TextProcessingElement
-                            {
-                                elementType = TextProcessingElementType.TextCharacterElement,
-                                stringIndex = readIndex,
-                                length = 4,
-                                unicode = 13
-                            };
-                            writeIndex += 1;
+                            AppendTextCharacter(ref writeIndex, readIndex, 4, 13);
                             readIndex += 3;
                             continue;
 
                         case MarkupTag.NBSP:
                             if (tag_NoParsing) break;
-                            m_TextProcessingArray[writeIndex] = new TextProcessingElement
-                            {
-                                elementType = TextProcessingElementType.TextCharacterElement,
-                                stringIndex = readIndex,
-                                length = 6,
-                                unicode = 160
-                            };
-                            writeIndex += 1;
+                            AppendTextCharacter(ref writeIndex, readIndex, 6, 160);
                             readIndex += 5;
                             continue;
 
                         case MarkupTag.ZWSP:
                             if (tag_NoParsing) break;
-                            m_TextProcessingArray[writeIndex] = new TextProcessingElement
-                            {
-                                elementType = TextProcessingElementType.TextCharacterElement,
-                                stringIndex = readIndex,
-                                length = 6,
-                                unicode = 0x200B
-                            };
-                            writeIndex += 1;
+                            AppendTextCharacter(ref writeIndex, readIndex, 6, 0x200B);
                             readIndex += 5;
                             continue;
 
                         case MarkupTag.ZWJ:
                             if (tag_NoParsing) break;
-                            m_TextProcessingArray[writeIndex] = new TextProcessingElement
-                            {
-                                elementType = TextProcessingElementType.TextCharacterElement,
-                                stringIndex = readIndex,
-                                length = 5,
-                                unicode = 0x200D
-                            };
-                            writeIndex += 1;
+                            AppendTextCharacter(ref writeIndex, readIndex, 5, 0x200D);
                             readIndex += 4;
                             continue;
 
                         case MarkupTag.SHY:
                             if (tag_NoParsing) break;
-                            m_TextProcessingArray[writeIndex] = new TextProcessingElement
-                            {
-                                elementType = TextProcessingElementType.TextCharacterElement,
-                                stringIndex = readIndex,
-                                length = 5,
-                                unicode = 0xAD
-                            };
-                            writeIndex += 1;
+                            AppendTextCharacter(ref writeIndex, readIndex, 5, 0xAD);
                             readIndex += 4;
                             continue;
 
@@ -2612,45 +2527,22 @@ namespace TMPro
                         {
                             if (tag_NoParsing) break;
 
-                            int previousWriteIndex = writeIndex;
-
-                            if (ReplaceOpeningStyleTag(ref m_TextBackingArray, readIndex, out int srcOffset, ref m_TextProcessingArray, ref writeIndex))
-                            {
-                                int sourceLength = srcOffset - readIndex + 1;
-
-                                for (int i = previousWriteIndex; i < writeIndex; i++)
-                                {
-                                    m_TextProcessingArray[i].stringIndex = readIndex;
-                                    m_TextProcessingArray[i].length = sourceLength;
-                                }
-
-                                wasAnchorElementStyleApplied = true;
-                                readIndex = srcOffset;
-                                continue;
-                            }
+                            if (!isAnchorStyleOpen && IsLinkAnchorTag(readIndex, out int tagLength))
+                                isAnchorStyleOpen = InsertAnchorStyle(GetStyle((int)MarkupTag.A)?.styleOpeningTagArray, readIndex, tagLength, ref writeIndex);
 
                             break;
                         }
 
                         case MarkupTag.SLASH_A:
                         {
-                            if (tag_NoParsing) break;
+                            if (tag_NoParsing || !isAnchorStyleOpen) break;
 
-                            if (!wasAnchorElementStyleApplied)
+                            if (!ScanTagInTextBackingArray(readIndex, out int tagLength) || m_xmlAttribute[0].nameHashCode != (int)MarkupTag.SLASH_A)
                                 break;
 
-                            int closeWriteIndex = writeIndex;
-                            InsertClosingTextStyle(GetStyle((int)MarkupTag.A), ref m_TextProcessingArray, ref writeIndex);
-
-                            for (; closeWriteIndex < writeIndex; closeWriteIndex++)
-                            {
-                                m_TextProcessingArray[closeWriteIndex].stringIndex = readIndex;
-                                m_TextProcessingArray[closeWriteIndex].length = 4; // </a>
-                            }
-
-                            wasAnchorElementStyleApplied = false;
-                            readIndex += 3;
-                            continue;
+                            InsertAnchorStyle(GetStyle((int)MarkupTag.A)?.styleClosingTagArray, readIndex, tagLength, ref writeIndex);
+                            isAnchorStyleOpen = false;
+                            break;
                         }
 
                         case MarkupTag.SLASH_STYLE:
@@ -2676,12 +2568,7 @@ namespace TMPro
                 }
                 #endregion
 
-                if (writeIndex == m_TextProcessingArray.Length)
-                    ResizeInternalArray(ref m_TextProcessingArray);
-
-                m_TextProcessingArray[writeIndex] = new TextProcessingElement { elementType = TextProcessingElementType.TextCharacterElement, stringIndex = readIndex, length = 1, unicode = c };
-
-                writeIndex += 1;
+                AppendTextCharacter(ref writeIndex, readIndex, 1, c);
             }
 
             m_TextStyleStackDepth = 0;
@@ -2694,6 +2581,15 @@ namespace TMPro
 
             m_TextProcessingArray[writeIndex].unicode = 0;
             m_InternalTextProcessingArraySize = writeIndex;
+        }
+
+        void AppendTextCharacter(ref int writeIndex, int stringIndex, int length, uint unicode)
+        {
+            if (writeIndex == m_TextProcessingArray.Length)
+                ResizeInternalArray(ref m_TextProcessingArray);
+
+            m_TextProcessingArray[writeIndex] = new TextProcessingElement { elementType = TextProcessingElementType.TextCharacterElement, stringIndex = stringIndex, length = length, unicode = unicode };
+            writeIndex += 1;
         }
 
         /// <summary>
@@ -2759,6 +2655,19 @@ namespace TMPro
         /// <param name="arg0">First float value.</param>
         /// <param name="arg1">Second float value.</param>
         public void SetText(string sourceText, float arg0, float arg1)
+        {
+            SetText(sourceText, arg0, arg1, 0, 0, 0, 0, 0, 0);
+        }
+
+        /// <summary>
+        /// <para>Formatted string containing a pattern and two integer values representing the text to be rendered.</para>
+        /// <para>Ex. TMP_Text.SetText("{0} / {1}", 3, 7);</para>
+        /// <para>Results "3 / 7".</para>
+        /// </summary>
+        /// <param name="sourceText">String containing the pattern.</param>
+        /// <param name="arg0">First integer value.</param>
+        /// <param name="arg1">Second integer value.</param>
+        public void SetText(string sourceText, int arg0, int arg1)
         {
             SetText(sourceText, arg0, arg1, 0, 0, 0, 0, 0, 0);
         }
@@ -3162,44 +3071,108 @@ namespace TMPro
             return style;
         }
 
-        void InsertOpeningTextStyle(TMP_Style style, ref TextProcessingElement[] charBuffer, ref int writeIndex)
+        // Same rule ValidateHtmlTag uses to register a link
+        bool IsLinkAnchorTag(int readIndex, out int sourceLength)
         {
-            // Return if we don't have a valid style.
-            if (style == null || style.styleOpeningTagArray == null)
-                return;
-
-            // Increase style depth
-            m_TextStyleStackDepth += 1;
-
-            // Push style hashcode onto stack
-            m_TextStyleStacks[m_TextStyleStackDepth].Push(style.hashCode);
-
-            // Replace <style> tag with opening definition
-            uint[] styleDefinition = style.styleOpeningTagArray;
-
-            InsertTextStyleInTextProcessingArray(ref charBuffer, ref writeIndex, styleDefinition);
-
-            m_TextStyleStackDepth -= 1;
+            return ScanTagInTextBackingArray(readIndex, out sourceLength) &&
+                m_xmlAttribute[0].nameHashCode == (int)MarkupTag.A &&
+                m_xmlAttribute[1].nameHashCode == (int)MarkupTag.HREF;
         }
 
-        void InsertClosingTextStyle(TMP_Style style, ref TextProcessingElement[] charBuffer, ref int writeIndex)
+        // Scans the tag at readIndex with ValidateHtmlTag's rules, on the elements PopulateTextProcessingArray would write for it.
+        bool ScanTagInTextBackingArray(int readIndex, out int sourceLength)
         {
-            // Return if we don't have a valid style.
-            if (style == null || style.styleClosingTagArray == null)
-                return;
+            sourceLength = 0;
+            if (s_TagScanElements == null)
+                s_TagScanElements = new TextProcessingElement[m_htmlTag.Length + 1];
 
-            // Increase style depth
+            int count = m_TextBackingArray.Count;
+            int elementCount = 0;
+            for (int i = readIndex + 1; i < count && elementCount < s_TagScanElements.Length; elementCount++)
+            {
+                uint c = ReadTagElement(i, count, out int length);
+                s_TagScanElements[elementCount] = new TextProcessingElement { unicode = c, stringIndex = i, length = length };
+                i += length;
+            }
+
+            if (elementCount < s_TagScanElements.Length)
+                s_TagScanElements[elementCount].unicode = 0;
+
+            if (!ScanHtmlTag(s_TagScanElements, 0, out int endIndex, out _, out _))
+                return false;
+
+            sourceLength = s_TagScanElements[endIndex].stringIndex + s_TagScanElements[endIndex].length - readIndex;
+            return true;
+        }
+
+        // Reads one processing element the way PopulateTextProcessingArray builds it
+        uint ReadTagElement(int index, int count, out int length)
+        {
+            uint c = m_TextBackingArray[index];
+            length = 1;
+
+            if (c == '\\' && index < count - 1)
+            {
+                switch (m_TextBackingArray[index + 1])
+                {
+                    case '\\':
+                        if (m_parseCtrlCharacters)
+                            length = 2;
+                        break;
+                    case 'n':
+                        if (!m_parseCtrlCharacters) break;
+                        length = 2;
+                        return 10;
+                    case 'r':
+                        if (!m_parseCtrlCharacters) break;
+                        length = 2;
+                        return 13;
+                    case 't':
+                        if (!m_parseCtrlCharacters) break;
+                        length = 2;
+                        return 9;
+                    case 'v':
+                        if (!m_parseCtrlCharacters) break;
+                        length = 2;
+                        return 11;
+                    case 'u':
+                        if (count <= index + 5 || !IsValidUTF16(m_TextBackingArray, index + 2)) break;
+                        length = 6;
+                        return GetUTF16(m_TextBackingArray, index + 2);
+                    case 'U':
+                        if (count <= index + 9 || !IsValidUTF32(m_TextBackingArray, index + 2)) break;
+                        length = 10;
+                        return GetUTF32(m_TextBackingArray, index + 2);
+                }
+            }
+            else if (TMP_TextParsingUtilities.IsHighSurrogate(c) && index < count - 1 && TMP_TextParsingUtilities.IsLowSurrogate(m_TextBackingArray[index + 1]))
+            {
+                length = 2;
+                return TMP_TextParsingUtilities.ConvertToUTF32(c, m_TextBackingArray[index + 1]);
+            }
+
+            return c;
+        }
+
+        // Unlike <style>, the link style stays off the style stack, so </style> cannot close it
+        bool InsertAnchorStyle(uint[] styleDefinition, int stringIndex, int length, ref int writeIndex)
+        {
+            if (styleDefinition == null)
+                return false;
+
+            int firstWriteIndex = writeIndex;
+
             m_TextStyleStackDepth += 1;
-
-            // Push style hashcode onto stack
-            m_TextStyleStacks[m_TextStyleStackDepth].Push(style.hashCode);
-
-            // Replace <style> tag with closing definition
-            uint[] styleDefinition = style.styleClosingTagArray;
-
-            InsertTextStyleInTextProcessingArray(ref charBuffer, ref writeIndex, styleDefinition);
-
+            InsertTextStyleInTextProcessingArray(ref m_TextProcessingArray, ref writeIndex, styleDefinition);
             m_TextStyleStackDepth -= 1;
+
+            for (int i = firstWriteIndex; i < writeIndex; i++)
+            {
+                m_TextProcessingArray[i].stringIndex = stringIndex;
+                m_TextProcessingArray[i].length = length;
+            }
+
+            return true;
         }
 
         private void InsertTextStyleInTextProcessingArray(ref TextProcessingElement[] charBuffer, ref int writeIndex, uint[] styleDefinition)
@@ -4749,7 +4722,7 @@ namespace TMPro
                 #region Handle Style Padding
                 float boldSpacingAdjustment = 0;
                 if (m_textElementType == TMP_TextElementType.Character && !isUsingAltTypeface && ((m_FontStyleInternal & FontStyles.Bold) == FontStyles.Bold)) // Checks for any combination of Bold Style.
-                    boldSpacingAdjustment = m_currentFontAsset.boldSpacing;
+                    boldSpacingAdjustment = m_currentFontAsset.boldSpacing * m_currentFontSize * 0.01f * orthographicMultiplier;
                 #endregion Handle Style Padding
 
                 m_internalCharacterInfo[m_characterCount].origin = m_xAdvance + glyphAdjustments.xPlacement * currentElementScale;
@@ -4890,7 +4863,8 @@ namespace TMPro
                             {
                                 // Handle Character Width Adjustments
                                 #region Character Width Adjustments
-                                if (m_charWidthAdjDelta < m_charWidthMaxAdj / 100 && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
+                                float charWidthMaxAdjFraction = m_charWidthMaxAdj / 100;
+                                if (m_charWidthAdjDelta < charWidthMaxAdjFraction && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
                                 {
                                     float adjustedTextWidth = textWidth;
 
@@ -4900,7 +4874,7 @@ namespace TMPro
 
                                     float adjustmentDelta = textWidth - (widthOfTextArea - 0.0001f) * (isJustifiedOrFlush ? 1.05f : 1.0f);
                                     m_charWidthAdjDelta += adjustmentDelta / adjustedTextWidth;
-                                    m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, m_charWidthMaxAdj / 100);
+                                    m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, charWidthMaxAdjFraction);
 
                                     //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Character Width by " + (m_charWidthAdjDelta * 100) + "%");
                                     return Vector2.zero;
@@ -5020,7 +4994,7 @@ namespace TMPro
                 }
                 else
                 {
-                    m_xAdvance += ((currentGlyphMetrics.horizontalAdvance * m_FXScale.x + glyphAdjustments.xAdvance) * currentElementScale + (m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment + boldSpacingAdjustment) * currentEmScale + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
+                    m_xAdvance += ((currentGlyphMetrics.horizontalAdvance * m_FXScale.x + glyphAdjustments.xAdvance) * currentElementScale + (m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment) * currentEmScale + boldSpacingAdjustment + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
 
                     if (isWhiteSpace || charCode == 0x200B)
                         m_xAdvance += m_wordSpacing * currentEmScale;
@@ -5185,7 +5159,8 @@ namespace TMPro
             if (isTextAutoSizingEnabled && fontSizeDelta > 0.051f && fontSize < m_fontSizeMax && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
             {
                 // Reset character width adjustment delta
-                if (m_charWidthAdjDelta < m_charWidthMaxAdj / 100)
+                float charWidthMaxAdjFraction = m_charWidthMaxAdj / 100;
+                if (m_charWidthAdjDelta < charWidthMaxAdjFraction)
                     m_charWidthAdjDelta = 0;
 
                 m_minFontSize = fontSize;
@@ -5375,7 +5350,7 @@ namespace TMPro
         public virtual void ComputeMarginSize() { }
 
 
-        internal void InsertNewLine(int i, float baseScale, float currentElementScale, float currentEmScale, float boldSpacingAdjustment, float characterSpacingAdjustment, float width, float lineGap, ref bool isMaxVisibleDescenderSet, ref float maxVisibleDescender)
+        internal void InsertNewLine(int i, float baseScale, float currentElementScale, float currentEmScale, float characterSpacingAdjustment, float width, float lineGap, ref bool isMaxVisibleDescenderSet, ref float maxVisibleDescender)
         {
             k_InsertNewLineMarker.Begin();
 
@@ -5415,7 +5390,7 @@ namespace TMPro
             m_textInfo.lineInfo[m_lineNumber].width = width;
 
             float glyphAdjustment = m_textInfo.characterInfo[m_lastVisibleCharacterOfLine].adjustedHorizontalAdvance;
-            float maxAdvanceOffset = (glyphAdjustment * currentElementScale + (m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment + boldSpacingAdjustment) * currentEmScale + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
+            float maxAdvanceOffset = (glyphAdjustment * currentElementScale + (m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment) * currentEmScale + m_textInfo.characterInfo[m_lastVisibleCharacterOfLine].boldSpacingAdjustment + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
             float adjustedHorizontalAdvance = m_textInfo.lineInfo[m_lineNumber].maxAdvance = m_textInfo.characterInfo[m_lastVisibleCharacterOfLine].xAdvance + (isRightToLeftText ? maxAdvanceOffset : - maxAdvanceOffset);
             m_textInfo.characterInfo[m_lastVisibleCharacterOfLine].xAdvance = adjustedHorizontalAdvance;
 
@@ -7326,23 +7301,17 @@ namespace TMPro
         }
 
 
-        /// <summary>
-        /// Function to identify and validate the rich tag. Returns the position of the > if the tag was valid.
-        /// </summary>
-        /// <param name="chars"></param>
-        /// <param name="startIndex"></param>
-        /// <param name="endIndex"></param>
-        /// <returns></returns>
-        internal bool ValidateHtmlTag(TextProcessingElement[] chars, int startIndex, out int endIndex)
+        // Reads the tag at startIndex into m_htmlTag and m_xmlAttribute. False when it is malformed or not closed within m_htmlTag.
+        bool ScanHtmlTag(TextProcessingElement[] chars, int startIndex, out int endIndex, out int tagCharCount, out TagUnitType tagUnitType)
         {
-            int tagCharCount = 0;
+            tagCharCount = 0;
             byte attributeFlag = 0;
 
             // Reset the first element of the array
             m_xmlAttribute[0] = RichTextTagAttribute.Default;
 
             TagValueType tagValueType = TagValueType.None;
-            TagUnitType tagUnitType = TagUnitType.Pixels;
+            tagUnitType = TagUnitType.Pixels;
 
             // Cache reference to markupAttribute
             int attributeIndex = 0;
@@ -7504,10 +7473,20 @@ namespace TMPro
             if (terminalIndex < m_xmlAttribute.Length)
                 m_xmlAttribute[terminalIndex] = RichTextTagAttribute.Default;
 
-            if (!isValidHtmlTag)
-            {
+            return isValidHtmlTag;
+        }
+
+        /// <summary>
+        /// Function to identify and validate the rich tag. Returns the position of the > if the tag was valid.
+        /// </summary>
+        /// <param name="chars"></param>
+        /// <param name="startIndex"></param>
+        /// <param name="endIndex"></param>
+        /// <returns></returns>
+        internal bool ValidateHtmlTag(TextProcessingElement[] chars, int startIndex, out int endIndex)
+        {
+            if (!ScanHtmlTag(chars, startIndex, out endIndex, out int tagCharCount, out TagUnitType tagUnitType))
                 return false;
-            }
 
             //Debug.Log("Tag is [" + m_htmlTag.ArrayToString() + "].  Tag HashCode: " + m_xmlAttribute[0].nameHashCode + "  Tag Value HashCode: " + m_xmlAttribute[0].valueHashCode + "  Attribute 1 HashCode: " + m_xmlAttribute[1].nameHashCode + " Value HashCode: " + m_xmlAttribute[1].valueHashCode);
             //for (int i = 0; i < attributeIndex; i++)
@@ -8075,6 +8054,7 @@ namespace TMPro
                         return true;
 
                     case MarkupTag.A:
+                        // IsLinkAnchorTag must accept the same tags this registers as links
                         if (m_isTextLayoutPhase && !m_isCalculatingPreferredValues)
                         {
                             if (m_xmlAttribute[1].nameHashCode == (int)MarkupTag.HREF)

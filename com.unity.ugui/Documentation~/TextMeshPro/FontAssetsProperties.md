@@ -60,7 +60,7 @@ The [Font Asset Creator](FontAssetsCreator.md) generates these values when you g
 | **Padding** | Defines the amount of padding between characters in the font atlas texture.<br/><br/>The font asset creator sets this when you generate the font asset, and it's not editable.|
 | **Atlas Width/Height** | Determines the width and height of the font atlas texture.<br/><br/>For each dimension, select one of the available values from the drop-down menu.|
 | **Multi Atlas Textures** | Determines whether the font asset needs to create additional atlas textures. |
-| **Clear Dynamic Data On Build** | Determines whether to set the Clear Dynamic Data on Build property to true or false on newly created dynamic font assets. |
+| **Dynamic Data** | Determines what happens to glyphs generated while working in the Editor. **Session Only** keeps them in memory, leaves the asset file unchanged, and starts builds with an empty atlas. **Persistent** saves them into the asset file and ships them in builds. |
 | **Get Font Features** | Determines whether to retrieve OpenType font features from the source font file as new characters and glyphs get dynamically added to the font asset. |
 
 #### Atlas Render Mode settings

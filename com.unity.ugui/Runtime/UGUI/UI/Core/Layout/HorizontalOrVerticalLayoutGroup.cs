@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine.Pool;
 
 namespace UnityEngine.UI
 {
@@ -180,7 +181,8 @@ namespace UnityEngine.UI
                     GetChildSizes(child, axis, controlSize, childForceExpandSize, out min, out max, out preferred, out flexible);
                     float scaleFactor = useScale ? child.localScale[axis] : 1f;
 
-                    float requiredSpace = Mathf.Clamp(innerSize, min, flexible > 0 ? size : preferred);
+                    float maxSpace = Mathf.Max(min, Mathf.Min(flexible > 0 ? size : preferred, max));
+                    float requiredSpace = Mathf.Clamp(innerSize, min, maxSpace);
                     float startOffset = GetStartOffset(axis, requiredSpace * scaleFactor);
                     if (controlSize)
                     {
@@ -195,31 +197,54 @@ namespace UnityEngine.UI
             }
             else
             {
+                float combinedPadding = (axis == 0 ? padding.horizontal : padding.vertical);
                 float pos = (axis == 0 ? padding.left : padding.top);
                 float itemFlexibleMultiplier = 0;
-                float surplusSpace = size - GetTotalPreferredSize(axis);
-
-                if (surplusSpace > 0)
-                {
-                    if (GetTotalFlexibleSize(axis) == 0)
-                        pos = GetStartOffset(axis, GetTotalPreferredSize(axis) - (axis == 0 ? padding.horizontal : padding.vertical));
-                    else if (GetTotalFlexibleSize(axis) > 0)
-                        itemFlexibleMultiplier = surplusSpace / GetTotalFlexibleSize(axis);
-                }
 
                 float minMaxLerp = 0;
                 if (GetTotalMinSize(axis) != GetTotalPreferredSize(axis))
                     minMaxLerp = Mathf.Clamp01((size - GetTotalMinSize(axis)) / (GetTotalPreferredSize(axis) - GetTotalMinSize(axis)));
 
-                for (int i = startIndex; m_ReverseArrangement ? i >= endIndex : i < endIndex; i += increment)
+                var childSizes = ListPool<ChildSize>.Get();
+                // Summed like CalcAlongAxis, but without its clamp to the children's max sizes, which
+                // understates the space taken by a child whose min is above its max.
+                float contentSize = combinedPadding;
+                for (int i = 0; i < rectChildren.Count; i++)
                 {
                     RectTransform child = rectChildren[i];
                     float min, max, preferred, flexible;
                     GetChildSizes(child, axis, controlSize, childForceExpandSize, out min, out max, out preferred, out flexible);
                     float scaleFactor = useScale ? child.localScale[axis] : 1f;
+                    float baseSize = Mathf.Lerp(min, preferred, minMaxLerp);
+                    // A child whose minimum is above its maximum can grow to its minimum. Its preferred size can
+                    // be below its minimum, as LayoutUtility clamps an explicit preferred size to the maximum.
+                    childSizes.Add(new ChildSize { baseSize = baseSize, maxSize = Mathf.Max(max, min, baseSize), flexible = flexible, scale = scaleFactor });
+                    contentSize += baseSize * scaleFactor + spacing;
+                }
+                if (rectChildren.Count > 0)
+                    contentSize -= spacing;
 
-                    float childSize = Mathf.Lerp(min, preferred, minMaxLerp);
-                    childSize += flexible * itemFlexibleMultiplier;
+                float surplusSpace = size - contentSize;
+
+                if (surplusSpace > 0)
+                {
+                    if (GetTotalFlexibleSize(axis) == 0)
+                        pos = GetStartOffset(axis, contentSize - combinedPadding);
+                    else if (GetTotalFlexibleSize(axis) > 0)
+                    {
+                        itemFlexibleMultiplier = GetFlexibleMultiplierWithinMaxSizes(childSizes, surplusSpace, GetTotalFlexibleSize(axis), out float unusedSpace);
+                        if (unusedSpace > 0)
+                            pos = GetStartOffset(axis, size - combinedPadding - unusedSpace);
+                    }
+                }
+
+                for (int i = startIndex; m_ReverseArrangement ? i >= endIndex : i < endIndex; i += increment)
+                {
+                    RectTransform child = rectChildren[i];
+                    ChildSize sizes = childSizes[i];
+                    float scaleFactor = sizes.scale;
+
+                    float childSize = sizes.capped ? sizes.maxSize : Mathf.Min(sizes.baseSize + sizes.flexible * itemFlexibleMultiplier, sizes.maxSize);
                     if (controlSize)
                     {
                         SetChildAlongAxisWithScale(child, axis, pos, childSize, scaleFactor);
@@ -231,6 +256,60 @@ namespace UnityEngine.UI
                     }
                     pos += childSize * scaleFactor + spacing;
                 }
+                ListPool<ChildSize>.Release(childSizes);
+            }
+        }
+
+        private struct ChildSize
+        {
+            public float baseSize;
+            public float maxSize;
+            public float flexible;
+            public float scale;
+            public bool capped;
+        }
+
+        // Children that reach their max size stop growing and their share of the surplus goes to the
+        // remaining flexible children, which can make more of them reach their max size.
+        private static float GetFlexibleMultiplierWithinMaxSizes(List<ChildSize> childSizes, float surplusSpace, float totalScaledFlexible, out float unusedSpace)
+        {
+            float multiplier = surplusSpace / totalScaledFlexible;
+            unusedSpace = 0;
+            while (true)
+            {
+                bool newlyCapped = false;
+                float cappedSpace = 0;
+                float uncappedScaledFlexible = 0;
+                for (int i = 0; i < childSizes.Count; i++)
+                {
+                    ChildSize child = childSizes[i];
+                    if (child.flexible <= 0)
+                        continue;
+
+                    // Capping is permanent: float rounding of the recomputed multiplier must not uncap a
+                    // child, or the passes could alternate forever.
+                    if (!child.capped && child.baseSize + child.flexible * multiplier >= child.maxSize)
+                    {
+                        child.capped = true;
+                        childSizes[i] = child;
+                        newlyCapped = true;
+                    }
+
+                    if (child.capped)
+                        cappedSpace += (child.maxSize - child.baseSize) * child.scale;
+                    else
+                        uncappedScaledFlexible += child.flexible * child.scale;
+                }
+
+                if (!newlyCapped)
+                    return multiplier;
+
+                if (uncappedScaledFlexible <= 0)
+                {
+                    unusedSpace = Mathf.Max(surplusSpace - cappedSpace, 0);
+                    return multiplier;
+                }
+                multiplier = (surplusSpace - cappedSpace) / uncappedScaledFlexible;
             }
         }
 

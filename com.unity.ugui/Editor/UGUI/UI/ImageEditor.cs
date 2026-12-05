@@ -6,15 +6,15 @@ using UnityEngine.UI;
 namespace UnityEditor.UI
 {
     /// <summary>
-    /// Editor class used to edit UI Sprites.
-    /// </summary>
-
-    [CustomEditor(typeof(Image), true)]
-    [CanEditMultipleObjects]
-    /// <summary>
     ///   Custom Editor for the Image Component.
     ///   Extend this class to write a custom editor for a component derived from Image.
     /// </summary>
+    /// <remarks>
+    /// This editor displays the **Source Image**, **Color**, **Material**, **Raycast Target**, **Raycast Padding** and **Maskable** properties of the <see cref="Image"/>.
+    /// When you assign a sprite, it also displays the properties for the selected **Image Type**, and a **Set Native Size** button for simple and filled images.
+    /// </remarks>
+    [CustomEditor(typeof(Image), true)]
+    [CanEditMultipleObjects]
     public class ImageEditor : GraphicEditor
     {
         SerializedProperty m_FillMethod;
@@ -77,6 +77,13 @@ namespace UnityEditor.UI
             };
         }
 
+        /// <summary>
+        /// Initializes the serialized properties, GUI content, and animated values that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected override void OnEnable()
         {
             base.OnEnable();
@@ -115,6 +122,13 @@ namespace UnityEditor.UI
             m_bIsDriven = false;
         }
 
+        /// <summary>
+        /// Releases the listeners that <see cref="OnEnable"/> registered.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is disabled.
+        /// If you override this method, call the base implementation.
+        /// </remarks>
         protected override void OnDisable()
         {
             base.OnDisable();
@@ -126,6 +140,14 @@ namespace UnityEditor.UI
             m_ShowFilled.valueChanged.RemoveListener(Repaint);
         }
 
+        /// <summary>
+        /// Draws the Inspector for the <see cref="Image"/> component.
+        /// </summary>
+        /// <remarks>
+        /// Draws the **Source Image**, **Color**, **Material**, **Raycast Target**, **Raycast Padding**, and **Maskable** controls.
+        /// When you assign a sprite, also draws the properties for the selected **Image Type**.
+        /// For simple and filled images, draws the **Preserve Aspect** property and the **Set Native Size** button.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
@@ -171,7 +193,6 @@ namespace UnityEditor.UI
         /// <summary>
         /// Draw the atlas and Image selection fields.
         /// </summary>
-
         protected void SpriteGUI()
         {
             EditorGUI.BeginChangeCheck();
@@ -198,7 +219,6 @@ namespace UnityEditor.UI
         /// <summary>
         /// Sprites's custom properties based on the type.
         /// </summary>
-
         protected void TypeGUI()
         {
             EditorGUILayout.PropertyField(m_Type, m_SpriteTypeContent);
@@ -285,15 +305,20 @@ namespace UnityEditor.UI
         }
 
         /// <summary>
-        /// All graphics have a preview.
+        /// Checks whether the Inspector displays a preview for the <see cref="Image"/>.
         /// </summary>
-
+        /// <returns>Always returns <c>true</c>, because all graphics have a preview.</returns>
         public override bool HasPreviewGUI() { return true; }
 
         /// <summary>
-        /// Draw the Image preview.
+        /// Draws the sprite of the <see cref="Image"/> in the preview area.
         /// </summary>
-
+        /// <remarks>
+        /// The preview uses the color of the Image's <see cref="CanvasRenderer"/>.
+        /// If the Image has no sprite, this method draws nothing.
+        /// </remarks>
+        /// <param name="rect">Rectangle in which to draw the preview.</param>
+        /// <param name="background">Background style of the preview area.</param>
         public override void OnPreviewGUI(Rect rect, GUIStyle background)
         {
             Image image = target as Image;
@@ -311,7 +336,6 @@ namespace UnityEditor.UI
         /// <returns>
         /// The Image details.
         /// </returns>
-
         public override string GetInfoString()
         {
             Image image = target as Image;

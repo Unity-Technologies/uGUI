@@ -4,12 +4,16 @@ using UnityEngine.UI;
 
 namespace UnityEditor.UI
 {
-    [CustomEditor(typeof(Slider), true)]
-    [CanEditMultipleObjects]
     /// <summary>
     /// Custom Editor for the Slider Component.
     /// Extend this class to write a custom editor for a component derived from Slider.
     /// </summary>
+    /// <remarks>
+    /// This editor draws the <see cref="Selectable"/> properties of the <see cref="Slider"/>, followed by its fill, handle, direction, value range, and event properties.
+    /// The Inspector doesn't let the minimum value exceed the maximum value, and displays a warning if the slider direction conflicts with the navigation settings.
+    /// </remarks>
+    [CustomEditor(typeof(Slider), true)]
+    [CanEditMultipleObjects]
     public class SliderEditor : SelectableEditor
     {
         SerializedProperty m_Direction;
@@ -21,6 +25,13 @@ namespace UnityEditor.UI
         SerializedProperty m_Value;
         SerializedProperty m_OnValueChanged;
 
+        /// <summary>
+        /// Initializes the serialized properties that the Inspector uses.
+        /// </summary>
+        /// <remarks>
+        /// Unity calls this method when the editor is enabled.
+        /// If you override this method, call the base implementation so that the Inspector draws correctly.
+        /// </remarks>
         protected override void OnEnable()
         {
             base.OnEnable();
@@ -34,6 +45,14 @@ namespace UnityEditor.UI
             m_OnValueChanged = serializedObject.FindProperty("m_OnValueChanged");
         }
 
+        /// <summary>
+        /// Draws the Inspector for the <see cref="Slider"/> component.
+        /// </summary>
+        /// <remarks>
+        /// Calls <see cref="SelectableEditor.OnInspectorGUI"/> to draw the <see cref="Selectable"/> properties, then draws the **Fill Rect** and **Handle Rect** fields.
+        /// When you assign a fill or handle, it also draws the **Direction**, **Min Value**, **Max Value**, **Whole Numbers**, and **Value** properties, followed by the **On Value Changed** events.
+        /// When you change **Value** in the Inspector, the Slider invokes its <see cref="Slider.onValueChanged"/> event.
+        /// </remarks>
         public override void OnInspectorGUI()
         {
             base.OnInspectorGUI();

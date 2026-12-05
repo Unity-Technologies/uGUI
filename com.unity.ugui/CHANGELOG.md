@@ -1,13 +1,19 @@
 # Changelog
 
+## [7.1.0] - 2026-12-01
+
+This version is compatible with Unity 7000.1.
+
+Changes to core packages are documented in the Unity Editor Release Notes:
+
+https://unity.com/releases/editor/archive
+
 ## [7.0.0] - 2026-09-09
 uGUI 7.x is shipped alongside Unity 7.x as a [core package](https://docs.unity3d.com/Manual/pack-core.html).
 
-The changelog for version 7.0.0 will remain under active development throughout the pre-release phases of Unity 7000.0.
-
 ### Added
 - Added `RectMask2D.edgeSoftness` to set the softness of each edge of the mask separately. The **Softness** foldout in the RectMask2D Inspector sets it too.
-- Added `IClippable.SetClipSoftness(Vector4)` and `MaskableGraphic.SetClipSoftness(Vector4)`, which receive the softness of each edge.
+- **API Breaking Change:** added `IClippable.SetClipSoftness(Vector4)` and `MaskableGraphic.SetClipSoftness(Vector4)`, which receive the softness of each edge.
 
 ### Changed
 - uGUI no longer depends on the IMGUI built-in package (`com.unity.modules.imgui`), so projects that use uGUI without UI Toolkit can disable the IMGUI module.
@@ -17,9 +23,12 @@ The changelog for version 7.0.0 will remain under active development throughout 
 - The **Window > TextMeshPro > Project Files GUID Remapping Tool** now also redirects references to the TMP Essential Resources and TMP Examples & Extras imported by earlier Unity versions to the resources shipped with the package and its sample. Legacy resources still present in the project, such as a customized TMP Settings asset, keep being referenced.
 - Replaced the **Enable RTL Editor** toggle in the TextMesh Pro Text Input section with a **Text Direction** property in **Extra Settings**, exposed to scripts as `TMP_Text.textDirection`. Text objects that had **Enable RTL Editor** enabled keep displaying right-to-left. The protected `TMP_Text.m_isRightToLeft` field was replaced by `m_TextDirection`.
 - The TextMesh Pro shaders shipped with the package are named `TextMeshPro/Default/...`, for example `TextMeshPro/Default/Distance Field`, so they no longer share names with copies imported by earlier Unity versions. `Shader.Find` and shader `Fallback` with a former name, such as `TextMeshPro/Distance Field`, return a project shader with that name if there is one, and the package shader otherwise.
+- Dynamic TextMesh Pro font assets have a new **Dynamic Data** setting, exposed to scripts as `TMP_FontAsset.dynamicDataPersistence`. With **Session Only**, glyphs added in the Editor stay in memory and are never written to the asset file or included in builds, so editing text no longer modifies the font asset in source control. **Persistent** keeps the glyphs in the asset file. New dynamic font assets use **Session Only**. Existing font assets that had **Clear Dynamic Data On Build** enabled are upgraded to **Session Only**, and the others to **Persistent**. Font assets generated with the **Font Asset Creator** are set to **Persistent** so the generated glyphs are kept.
 
 ### Deprecated
 - `RectMask2D.softness` is deprecated. Use `RectMask2D.edgeSoftness` instead.
+- `TMP_Settings.clearDynamicDataOnBuild` is deprecated and has no effect. The **Clear Dynamic Data On Build** option is removed from **Project Settings > TextMesh Pro**. Set `TMP_FontAsset.dynamicDataPersistence` on each font asset instead.
+- The `TMP_PreBuildProcessor` class is deprecated and has no effect. Dynamic font asset data is cleared before every build automatically.
 - `IClippable.SetClipSoftness(Vector2)` and `MaskableGraphic.SetClipSoftness(Vector2)` are deprecated. Use `SetClipSoftness(Vector4)` instead.
 - The `_UIMaskSoftnessX` and `_UIMaskSoftnessY` shader properties are deprecated. Custom UI shaders should read `_UIMaskSoftness`, which holds the softness of each edge: left, bottom, right, top.
 

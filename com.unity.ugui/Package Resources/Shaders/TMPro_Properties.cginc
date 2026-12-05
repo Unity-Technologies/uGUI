@@ -78,3 +78,11 @@ uniform float		_ScaleX;
 uniform float		_ScaleY;
 uniform float		_PerspectiveFilter;
 uniform float		_Sharpness;
+
+float3 TMP_ObjectToWorldNormal(float3 normal)
+{
+	float3 c0 = unity_ObjectToWorld._m00_m10_m20;
+	float3 c1 = unity_ObjectToWorld._m01_m11_m21;
+	float3 c2 = unity_ObjectToWorld._m02_m12_m22;
+	return normalize(normal.x * cross(c1, c2) + normal.y * cross(c2, c0) + normal.z * cross(c0, c1));
+}
