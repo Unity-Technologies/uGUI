@@ -654,6 +654,8 @@ namespace TMPro
 
             meshFilter.sharedMesh = null;
             SetActiveSubMeshes(false);
+
+            ReleaseAdvancedTextResources();
         }
 
 
@@ -2060,7 +2062,9 @@ namespace TMPro
             {
                 float lossyScaleY = m_rectTransform.lossyScale.y;
 
-                if (lossyScaleY != m_previousLossyScaleY && m_TextProcessingArray[0].unicode != 0)
+                bool hasText = isAdvancedTextEnabled ? m_textInfo != null && m_textInfo.characterCount > 0 : m_TextProcessingArray[0].unicode != 0;
+
+                if (lossyScaleY != m_previousLossyScaleY && hasText)
                 {
                     float scaleDelta = lossyScaleY / m_previousLossyScaleY;
 
@@ -2181,9 +2185,11 @@ namespace TMPro
                     // No usable native font asset (e.g. static font asset): render nothing rather
                     // than keeping the mesh from a previous generation on screen.
                     ClearMesh(true);
+                    m_textInfo.characterCount = 0;
                     return;
                 case GenerationOutcome.EmptyText:
                     ClearMesh(true);
+                    m_textInfo.characterCount = 0;
                     m_preferredWidth = 0;
                     m_preferredHeight = 0;
                     TMPro_EventManager.ON_TEXT_CHANGED(this);
@@ -3432,7 +3438,8 @@ namespace TMPro
                             {
                                 // Handle Character Width Adjustments
                                 #region Character Width Adjustments
-                                if (m_charWidthAdjDelta < m_charWidthMaxAdj / 100 && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
+                                float charWidthMaxAdjFraction = m_charWidthMaxAdj / 100;
+                                if (m_charWidthAdjDelta < charWidthMaxAdjFraction && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
                                 {
                                     float adjustedTextWidth = textWidth;
 
@@ -3442,7 +3449,7 @@ namespace TMPro
 
                                     float adjustmentDelta = textWidth - (widthOfTextArea - 0.0001f) * (isJustifiedOrFlush ? 1.05f : 1.0f);
                                     m_charWidthAdjDelta += adjustmentDelta / adjustedTextWidth;
-                                    m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, m_charWidthMaxAdj / 100);
+                                    m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, charWidthMaxAdjFraction);
 
                                     //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Character Width by " + (m_charWidthAdjDelta * 100) + "%");
                                     k_HandleHorizontalLineBreakingMarker.End();
@@ -3530,7 +3537,8 @@ namespace TMPro
 
                                     // Handle Character Width Adjustments
                                     #region Character Width Adjustments
-                                    if (m_charWidthAdjDelta < m_charWidthMaxAdj / 100 && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
+                                    float charWidthMaxAdjFraction = m_charWidthMaxAdj / 100;
+                                    if (m_charWidthAdjDelta < charWidthMaxAdjFraction && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
                                     {
                                         float adjustedTextWidth = textWidth;
 
@@ -3540,7 +3548,7 @@ namespace TMPro
 
                                         float adjustmentDelta = textWidth - (widthOfTextArea - 0.0001f) * (isJustifiedOrFlush ? 1.05f : 1.0f);
                                         m_charWidthAdjDelta += adjustmentDelta / adjustedTextWidth;
-                                        m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, m_charWidthMaxAdj / 100);
+                                        m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, charWidthMaxAdjFraction);
 
                                         //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Character Width by " + (m_charWidthAdjDelta * 100) + "%");
                                         k_HandleVerticalLineBreakingMarker.End();
@@ -3706,7 +3714,8 @@ namespace TMPro
                             {
                                 // Handle Character Width Adjustments
                                 #region Character Width Adjustments
-                                if (m_charWidthAdjDelta < m_charWidthMaxAdj / 100)
+                                float charWidthMaxAdjFraction = m_charWidthMaxAdj / 100;
+                                if (m_charWidthAdjDelta < charWidthMaxAdjFraction)
                                 {
                                     float adjustedTextWidth = textWidth;
 
@@ -3716,7 +3725,7 @@ namespace TMPro
 
                                     float adjustmentDelta = textWidth - (widthOfTextArea - 0.0001f) * (isJustifiedOrFlush ? 1.05f : 1.0f);
                                     m_charWidthAdjDelta += adjustmentDelta / adjustedTextWidth;
-                                    m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, m_charWidthMaxAdj / 100);
+                                    m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, charWidthMaxAdjFraction);
 
                                     //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Character Width by " + (m_charWidthAdjDelta * 100) + "%");
                                     k_HandleHorizontalLineBreakingMarker.End();
@@ -4298,7 +4307,8 @@ namespace TMPro
             if (/* !m_isCharacterWrappingEnabled && */ m_enableAutoSizing && fontSizeDelta > 0.051f && m_fontSize < m_fontSizeMax && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
             {
                 // Reset character width adjustment delta
-                if (m_charWidthAdjDelta < m_charWidthMaxAdj / 100)
+                float charWidthMaxAdjFraction = m_charWidthMaxAdj / 100;
+                if (m_charWidthAdjDelta < charWidthMaxAdjFraction)
                     m_charWidthAdjDelta = 0;
 
                 m_minFontSize = m_fontSize;

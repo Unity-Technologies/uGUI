@@ -355,15 +355,23 @@ namespace TMPro
         // Glyph position scale from native layout units (font points) to component local units.
         float m_PositionScale;
 
-        internal GenerationOutcome GenerateText()
+        internal GenerationOutcome GenerateText(bool updateTextInfo = true)
         {
             var textComponent = m_TextComponent;
 
             if (!ConvertToNativeGenerationSettings(null))
+            {
+                if (updateTextInfo)
+                    m_TextInfo?.Clear();
                 return GenerationOutcome.NoFontAsset;
+            }
 
             if (m_NativeSettings.textBufferLength == 0)
+            {
+                if (updateTextInfo)
+                    m_TextInfo?.Clear();
                 return GenerationOutcome.EmptyText;
+            }
 
             if (textComponent.m_TextGenerationInfo == IntPtr.Zero)
                 textComponent.m_TextGenerationInfo = TextGenerationInfo.Create(isPermanent: true);
@@ -377,7 +385,8 @@ namespace TMPro
             m_preferredWidth = nativeTextInfo.totalWidth / 64.0f * m_PositionScale;
             m_preferredHeight = nativeTextInfo.totalHeight / 64.0f * m_PositionScale;
 
-            ConvertOutput(nativeTextInfo, textComponent.m_TextGenerationInfo);
+            if (updateTextInfo)
+                ConvertOutput(nativeTextInfo, textComponent.m_TextGenerationInfo);
 
             return GenerationOutcome.Rendered;
         }
@@ -418,6 +427,14 @@ namespace TMPro
             return size * positionScale;
         }
 
+        // Only updates the native layout: it does not upload the mesh or touch textInfo, so it is safe to call while the canvas rebuilds graphics.
+        internal static void GenerateLayout(TMP_Text textComponent)
+        {
+            var generator = GetTextGenerator(textComponent, textComponent.textInfo);
+            generator.GenerateText(false);
+            textComponent.FetchStateFromAdvancedGenerator(generator);
+        }
+
         const float k_MaxNativeMeasureSize = 0x1000000;
 
         static int ToNativeMeasureSize(float size, float positionScale)
@@ -449,7 +466,7 @@ namespace TMPro
             // Native layout runs in font point units (pixels-per-point 1). Output positions are
             // mapped to local units with m_PositionScale, which matches the 0.1 world scale the
             // legacy generator applies to perspective (non orthographic) text.
-            m_PositionScale = textComponent.isOrthographic ? 1.0f : 0.1f;
+            m_PositionScale = GetPositionScale(textComponent);
             m_NativeSettings.pixelsPerPointFixed64 = 64;
 
             m_NativeSettings.fontSize = Mathf.RoundToInt(textComponent.fontSize * 64.0f);
@@ -697,9 +714,7 @@ namespace TMPro
             if (textInfo.meshInfo.Length < materialCount)
                 TMP_TextInfo.Resize(ref textInfo.meshInfo, materialCount, false);
 
-            // Top left corner of the text area in local space. Corners are ordered BL, TL, TR, BR.
-            var componentMargin = m_TextComponent.margin;
-            Vector3 textAreaTopLeft = m_TextComponent.GetTextContainerLocalCornersInternal()[1] + new Vector3(componentMargin.x, -componentMargin.y, 0);
+            Vector3 textAreaTopLeft = GetTextAreaTopLeft(m_TextComponent);
 
             Span<ATGMeshInfo> meshInfos = nativeTextInfo.meshInfos;
             float padding = m_NativeSettings.vertexPadding / 64.0f;
@@ -847,6 +862,33 @@ namespace TMPro
                 meshInfo.colors32[vertexIndex + 2] = convertToLinearSpace ? element.topRight.color.GammaToLinear() : element.topRight.color;
                 meshInfo.colors32[vertexIndex + 3] = convertToLinearSpace ? element.bottomRight.color.GammaToLinear() : element.bottomRight.color;
             }
+        }
+
+        internal static float GetPositionScale(TMP_Text textComponent)
+        {
+            return textComponent.isOrthographic ? 1.0f : 0.1f;
+        }
+
+        // Top left corner of the text area in local space. Corners are ordered BL, TL, TR, BR.
+        internal static Vector3 GetTextAreaTopLeft(TMP_Text textComponent)
+        {
+            var margin = textComponent.margin;
+            return textComponent.GetTextContainerLocalCornersInternal()[1] + new Vector3(margin.x, -margin.y, 0);
+        }
+
+        // Native layout positions are relative to the top left of the text area, with y pointing down.
+        internal static Vector2 NativeToLocalPosition(TMP_Text textComponent, Vector2 nativePosition)
+        {
+            float scale = GetPositionScale(textComponent);
+            Vector3 topLeft = GetTextAreaTopLeft(textComponent);
+            return new Vector2(topLeft.x + nativePosition.x * scale, topLeft.y - nativePosition.y * scale);
+        }
+
+        internal static Vector2 LocalToNativePosition(TMP_Text textComponent, Vector2 localPosition)
+        {
+            float scale = GetPositionScale(textComponent);
+            Vector3 topLeft = GetTextAreaTopLeft(textComponent);
+            return new Vector2((localPosition.x - topLeft.x) / scale, (topLeft.y - localPosition.y) / scale);
         }
 
         Vector3 ToLocalPosition(Vector3 nativePosition, Vector3 textAreaTopLeft)
