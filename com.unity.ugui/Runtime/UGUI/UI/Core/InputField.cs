@@ -274,8 +274,6 @@ namespace UnityEngine.UI
         [SerializeField]
         private OnChangeEvent m_OnValueChanged = new OnChangeEvent();
 
-        [FormerlySerializedAs("onValidateInput")]
-        [SerializeField]
         private OnValidateInput m_OnValidateInput;
 
         [FormerlySerializedAs("selectionColor")]
@@ -419,7 +417,12 @@ namespace UnityEngine.UI
         {
             set
             {
-                SetPropertyUtility.SetStruct(ref m_HideMobileInput, value);
+                if (SetPropertyUtility.SetStruct(ref m_HideMobileInput, value))
+                {
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
             }
             get
             {
@@ -444,6 +447,9 @@ namespace UnityEngine.UI
             set
             {
                 m_ShouldActivateOnSelect = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
             get
             {
@@ -550,6 +556,9 @@ namespace UnityEngine.UI
             else if (m_CaretSelectPosition > m_Text.Length)
                 m_CaretSelectPosition = m_Text.Length;
 
+#if PACKAGE_POLYSPATIAL
+            MarkDirty();
+#endif
             if (sendCallback)
                 SendOnValueChanged();
             UpdateLabel();
@@ -598,6 +607,9 @@ namespace UnityEngine.UI
                 {
                     if (m_AllowInput)
                         SetCaretActive();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
                 }
             }
         }
@@ -605,7 +617,20 @@ namespace UnityEngine.UI
         /// <summary>
         /// The width of the caret in pixels.
         /// </summary>
-        public int caretWidth { get { return m_CaretWidth; } set { if (SetPropertyUtility.SetStruct(ref m_CaretWidth, value)) MarkGeometryAsDirty(); } }
+        public int caretWidth
+        {
+            get { return m_CaretWidth; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_CaretWidth, value))
+                {
+                    MarkGeometryAsDirty();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         /// <summary>
         /// The Text component that is going to be used to render the text to screen.
@@ -631,6 +656,9 @@ namespace UnityEngine.UI
                         m_TextComponent.RegisterDirtyVerticesCallback(UpdateLabel);
                         m_TextComponent.RegisterDirtyMaterialCallback(UpdateCaretMaterial);
                     }
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
                 }
             }
         }
@@ -642,17 +670,56 @@ namespace UnityEngine.UI
         /// <remarks>
         /// If a Text component is used as the placeholder, it's recommended to make the placeholder text look different from the real text of the InputField so they are not easily confused. For example, the placeholder text might be a more subtle color or have lower alpha value.
         /// </remarks>
-        public Graphic placeholder { get { return m_Placeholder; } set { SetPropertyUtility.SetClass(ref m_Placeholder, value); } }
+        public Graphic placeholder
+        {
+            get { return m_Placeholder; }
+            set
+            {
+                if (SetPropertyUtility.SetClass(ref m_Placeholder, value))
+                {
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         /// <summary>
         /// The custom caret color used if customCaretColor is set.
         /// </summary>
-        public Color caretColor { get { return customCaretColor ? m_CaretColor : textComponent.color; } set { if (SetPropertyUtility.SetColor(ref m_CaretColor, value)) MarkGeometryAsDirty(); } }
+        public Color caretColor
+        {
+            get { return customCaretColor ? m_CaretColor : textComponent.color; }
+            set
+            {
+                if (SetPropertyUtility.SetColor(ref m_CaretColor, value))
+                {
+                    MarkGeometryAsDirty();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         /// <summary>
         /// Should a custom caret color be used or should the textComponent.color be used.
         /// </summary>
-        public bool customCaretColor { get { return m_CustomCaretColor; } set { if (m_CustomCaretColor != value) { m_CustomCaretColor = value; MarkGeometryAsDirty(); } } }
+        public bool customCaretColor
+        {
+            get { return m_CustomCaretColor; }
+            set
+            {
+                if (m_CustomCaretColor != value)
+                {
+                    m_CustomCaretColor = value;
+                    MarkGeometryAsDirty();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         /// <summary>
         /// The color of the highlight to show which characters are selected.
@@ -677,7 +744,20 @@ namespace UnityEngine.UI
         /// ]]>
         ///</code>
         /// </example>
-        public Color selectionColor { get { return m_SelectionColor; } set { if (SetPropertyUtility.SetColor(ref m_SelectionColor, value)) MarkGeometryAsDirty(); } }
+        public Color selectionColor
+        {
+            get { return m_SelectionColor; }
+            set
+            {
+                if (SetPropertyUtility.SetColor(ref m_SelectionColor, value))
+                {
+                    MarkGeometryAsDirty();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         /// <summary>
         /// The Unity Event to call when editing has ended
@@ -858,6 +938,9 @@ namespace UnityEngine.UI
                     UpdateLabel();
                     if (m_Keyboard != null)
                         m_Keyboard.characterLimit = value;
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
                 }
             }
         }
@@ -889,7 +972,20 @@ namespace UnityEngine.UI
         /// ]]>
         ///</code>
         /// </example>
-        public ContentType contentType { get { return m_ContentType; } set { if (SetPropertyUtility.SetStruct(ref m_ContentType, value)) EnforceContentType(); } }
+        public ContentType contentType
+        {
+            get { return m_ContentType; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_ContentType, value))
+                {
+                    EnforceContentType();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         /// <summary>
         /// The LineType used by the InputField.
@@ -937,6 +1033,9 @@ namespace UnityEngine.UI
                 {
                     SetToCustomIfContentTypeIsNot(ContentType.Standard, ContentType.Autocorrected);
                     EnforceTextHOverflow();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
                 }
             }
         }
@@ -944,7 +1043,20 @@ namespace UnityEngine.UI
         /// <summary>
         /// The type of input expected. See InputField.InputType.
         /// </summary>
-        public InputType inputType { get { return m_InputType; } set { if (SetPropertyUtility.SetStruct(ref m_InputType, value)) SetToCustom(); } }
+        public InputType inputType
+        {
+            get { return m_InputType; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_InputType, value))
+                {
+                    SetToCustom();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         /// <summary>
         /// The TouchScreenKeyboard being used to edit the Input Field.
@@ -960,14 +1072,32 @@ namespace UnityEngine.UI
             set
             {
                 if (SetPropertyUtility.SetStruct(ref m_KeyboardType, value))
+                {
                     SetToCustom();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
             }
         }
 
         /// <summary>
         /// The type of validation to perform on a character
         /// </summary>
-        public CharacterValidation characterValidation { get { return m_CharacterValidation; } set { if (SetPropertyUtility.SetStruct(ref m_CharacterValidation, value)) SetToCustom(); } }
+        public CharacterValidation characterValidation
+        {
+            get { return m_CharacterValidation; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_CharacterValidation, value))
+                {
+                    SetToCustom();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         /// <summary>
         /// Set the InputField to be read only.
@@ -975,7 +1105,17 @@ namespace UnityEngine.UI
         /// <remarks>
         /// Setting read only allows for highlighting of text without allowing modifications via keyboard.
         /// </remarks>
-        public bool readOnly { get { return m_ReadOnly; } set { m_ReadOnly = value; } }
+        public bool readOnly
+        {
+            get { return m_ReadOnly; }
+            set
+            {
+                m_ReadOnly = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
         /// <summary>
         /// If the input field supports multiple lines.
@@ -1034,7 +1174,20 @@ namespace UnityEngine.UI
         /// ]]>
         ///</code>
         /// </example>
-        public char asteriskChar { get { return m_AsteriskChar; } set { if (SetPropertyUtility.SetStruct(ref m_AsteriskChar, value)) UpdateLabel(); } }
+        public char asteriskChar
+        {
+            get { return m_AsteriskChar; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_AsteriskChar, value))
+                {
+                    UpdateLabel();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         /// <summary>
         /// If the InputField was canceled and will revert back to the original text upon DeactivateInputField.
@@ -2565,6 +2718,9 @@ namespace UnityEngine.UI
         private void SendOnValueChanged()
         {
             UISystemProfilerApi.AddMarker("InputField.value", this);
+#if PACKAGE_POLYSPATIAL
+            MarkDirty();
+#endif
             if (onValueChanged != null)
                 onValueChanged.Invoke(text);
         }

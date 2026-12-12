@@ -51,7 +51,17 @@ namespace UnityEngine.UI
         ///<summary>
         ///Determines how UI elements in the Canvas are scaled.
         ///</summary>
-        public ScaleMode uiScaleMode { get { return m_UiScaleMode; } set { m_UiScaleMode = value; } }
+        public ScaleMode uiScaleMode
+        {
+            get { return m_UiScaleMode; }
+            set
+            {
+                m_UiScaleMode = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
         /// <summary>Serialized backing field for <see cref="referencePixelsPerUnit"/>.</summary>
         [Tooltip("If a sprite has this 'Pixels Per Unit' setting, then one pixel in the sprite will cover one unit in the UI.")]
@@ -60,7 +70,17 @@ namespace UnityEngine.UI
         /// <summary>
         /// If a sprite has this 'Pixels Per Unit' setting, then one pixel in the sprite will cover one unit in the UI.
         /// </summary>
-        public float referencePixelsPerUnit { get { return m_ReferencePixelsPerUnit; } set { m_ReferencePixelsPerUnit = value; } }
+        public float referencePixelsPerUnit
+        {
+            get { return m_ReferencePixelsPerUnit; }
+            set
+            {
+                m_ReferencePixelsPerUnit = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
 
         // Constant Pixel Size settings
@@ -72,7 +92,17 @@ namespace UnityEngine.UI
         /// <summary>
         /// Scales all UI elements in the Canvas by this factor.
         /// </summary>
-        public float scaleFactor { get { return m_ScaleFactor; } set { m_ScaleFactor = Mathf.Max(0.01f, value); } }
+        public float scaleFactor
+        {
+            get { return m_ScaleFactor; }
+            set
+            {
+                m_ScaleFactor = Mathf.Max(0.01f, value);
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
         /// <summary>
         /// Scale the canvas area with the width as reference, the height as reference, or something in between.
@@ -117,6 +147,9 @@ namespace UnityEngine.UI
 
                 if (m_ReferenceResolution.x > -k_MinimumResolution && m_ReferenceResolution.x < k_MinimumResolution) m_ReferenceResolution.x = k_MinimumResolution * Mathf.Sign(m_ReferenceResolution.x);
                 if (m_ReferenceResolution.y > -k_MinimumResolution && m_ReferenceResolution.y < k_MinimumResolution) m_ReferenceResolution.y = k_MinimumResolution * Mathf.Sign(m_ReferenceResolution.y);
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
         }
 
@@ -126,7 +159,17 @@ namespace UnityEngine.UI
         /// <summary>
         /// A mode used to scale the canvas area if the aspect ratio of the current resolution doesn't fit the reference resolution.
         /// </summary>
-        public ScreenMatchMode screenMatchMode { get { return m_ScreenMatchMode; } set { m_ScreenMatchMode = value; } }
+        public ScreenMatchMode screenMatchMode
+        {
+            get { return m_ScreenMatchMode; }
+            set
+            {
+                m_ScreenMatchMode = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
         /// <summary>Serialized backing field for <see cref="matchWidthOrHeight"/>.</summary>
         [Tooltip("Determines if the scaling is using the width or height as reference, or a mix in between.")]
@@ -151,7 +194,17 @@ namespace UnityEngine.UI
         ///
         /// The logic works the same for all values. The average between the horizontal and vertical scale factor is a weighted average based on the matchWidthOrHeight value.
         /// </remarks>
-        public float matchWidthOrHeight { get { return m_MatchWidthOrHeight; } set { m_MatchWidthOrHeight = value; } }
+        public float matchWidthOrHeight
+        {
+            get { return m_MatchWidthOrHeight; }
+            set
+            {
+                m_MatchWidthOrHeight = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
         // The log base doesn't have any influence on the results whatsoever, as long as the same base is used everywhere.
         private const float kLogBase = 2;
@@ -194,7 +247,17 @@ namespace UnityEngine.UI
         /// <summary>
         /// The physical unit to specify positions and sizes in.
         /// </summary>
-        public Unit physicalUnit { get { return m_PhysicalUnit; } set { m_PhysicalUnit = value; } }
+        public Unit physicalUnit
+        {
+            get { return m_PhysicalUnit; }
+            set
+            {
+                m_PhysicalUnit = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
         /// <summary>Serialized backing field for <see cref="fallbackScreenDPI"/>.</summary>
         [Tooltip("The DPI to assume if the screen DPI is not known.")]
@@ -203,7 +266,17 @@ namespace UnityEngine.UI
         /// <summary>
         /// The DPI to assume if the screen DPI is not known.
         /// </summary>
-        public float fallbackScreenDPI { get { return m_FallbackScreenDPI; } set { m_FallbackScreenDPI = value; } }
+        public float fallbackScreenDPI
+        {
+            get { return m_FallbackScreenDPI; }
+            set
+            {
+                m_FallbackScreenDPI = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
         /// <summary>Serialized backing field for <see cref="defaultSpriteDPI"/>.</summary>
         [Tooltip("The pixels per inch to use for sprites that have a 'Pixels Per Unit' setting that matches the 'Reference Pixels Per Unit' setting.")]
@@ -212,7 +285,17 @@ namespace UnityEngine.UI
         /// <summary>
         /// The pixels per inch to use for sprites that have a 'Pixels Per Unit' setting that matches the 'Reference Pixels Per Unit' setting.
         /// </summary>
-        public float defaultSpriteDPI { get { return m_DefaultSpriteDPI; } set { m_DefaultSpriteDPI = Mathf.Max(1, value); } }
+        public float defaultSpriteDPI
+        {
+            get { return m_DefaultSpriteDPI; }
+            set
+            {
+                m_DefaultSpriteDPI = Mathf.Max(1, value);
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
 
         // World Canvas settings
@@ -224,7 +307,17 @@ namespace UnityEngine.UI
         /// <summary>
         /// The amount of pixels per unit to use for dynamically created bitmaps in the UI, such as Text.
         /// </summary>
-        public float dynamicPixelsPerUnit { get { return m_DynamicPixelsPerUnit; } set { m_DynamicPixelsPerUnit = value; } }
+        public float dynamicPixelsPerUnit
+        {
+            get { return m_DynamicPixelsPerUnit; }
+            set
+            {
+                m_DynamicPixelsPerUnit = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
 
         // General variables

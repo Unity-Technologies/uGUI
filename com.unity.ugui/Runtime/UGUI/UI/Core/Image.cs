@@ -664,6 +664,9 @@ namespace UnityEngine.UI
                     throw new InvalidOperationException("alphaHitTestMinimumThreshold should not be modified on a texture not readeable or not using Crunch Compression.");
 
                 m_AlphaHitTestMinimumThreshold = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
         }
 

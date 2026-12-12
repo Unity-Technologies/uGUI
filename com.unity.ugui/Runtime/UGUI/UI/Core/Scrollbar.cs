@@ -57,7 +57,21 @@ namespace UnityEngine.UI
         /// <summary>
         /// The RectTransform to use for the handle.
         /// </summary>
-        public RectTransform handleRect { get { return m_HandleRect; } set { if (SetPropertyUtility.SetClass(ref m_HandleRect, value)) { UpdateCachedReferences(); UpdateVisuals(); } } }
+        public RectTransform handleRect
+        {
+            get { return m_HandleRect; }
+            set
+            {
+                if (SetPropertyUtility.SetClass(ref m_HandleRect, value))
+                {
+                    UpdateCachedReferences();
+                    UpdateVisuals();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         // Direction of movement.
         [SerializeField]
@@ -66,7 +80,20 @@ namespace UnityEngine.UI
         /// <summary>
         /// The direction of the scrollbar from minimum to maximum value.
         /// </summary>
-        public Direction direction { get { return m_Direction; } set { if (SetPropertyUtility.SetStruct(ref m_Direction, value)) UpdateVisuals(); } }
+        public Direction direction
+        {
+            get { return m_Direction; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_Direction, value))
+                {
+                    UpdateVisuals();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         /// <summary>Protected default constructor. Use <see cref="GameObject.AddComponent{T}"/> to add a Scrollbar to a GameObject.</summary>
         protected Scrollbar()
@@ -110,7 +137,20 @@ namespace UnityEngine.UI
         /// <summary>
         /// The size of the scrollbar handle where 1 means it fills the entire scrollbar.
         /// </summary>
-        public float size { get { return m_Size; } set { if (SetPropertyUtility.SetStruct(ref m_Size, Mathf.Clamp01(value))) UpdateVisuals(); } }
+        public float size
+        {
+            get { return m_Size; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_Size, Mathf.Clamp01(value)))
+                {
+                    UpdateVisuals();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         [Range(0, 11)]
         [SerializeField]
@@ -119,7 +159,21 @@ namespace UnityEngine.UI
         /// <summary>
         /// The number of steps to use for the value. A value of 0 disables use of steps.
         /// </summary>
-        public int numberOfSteps { get { return m_NumberOfSteps; } set { if (SetPropertyUtility.SetStruct(ref m_NumberOfSteps, value)) { Set(m_Value); UpdateVisuals(); } } }
+        public int numberOfSteps
+        {
+            get { return m_NumberOfSteps; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_NumberOfSteps, value))
+                {
+                    Set(m_Value);
+                    UpdateVisuals();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         [Space(6)]
 
@@ -245,6 +299,9 @@ namespace UnityEngine.UI
             if (currentValue == value)
                 return;
 
+#if PACKAGE_POLYSPATIAL
+            MarkDirty();
+#endif
             UpdateVisuals();
             if (sendCallback)
             {

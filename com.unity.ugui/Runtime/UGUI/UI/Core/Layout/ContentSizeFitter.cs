@@ -52,7 +52,20 @@ namespace UnityEngine.UI
         /// <summary>
         /// The fit mode to use to determine the width.
         /// </summary>
-        public FitMode horizontalFit { get { return m_HorizontalFit; } set { if (SetPropertyUtility.SetStruct(ref m_HorizontalFit, value)) SetDirty(); } }
+        public FitMode horizontalFit
+        {
+            get { return m_HorizontalFit; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_HorizontalFit, value))
+                {
+                    SetDirty();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         /// <summary>Serialized backing field for <see cref="verticalFit"/>.</summary>
         [Tooltip("Controls how the height of this RectTransform automatically resizes based on its content.")]
@@ -61,7 +74,20 @@ namespace UnityEngine.UI
         /// <summary>
         /// The fit mode to use to determine the height.
         /// </summary>
-        public FitMode verticalFit { get { return m_VerticalFit; } set { if (SetPropertyUtility.SetStruct(ref m_VerticalFit, value)) SetDirty(); } }
+        public FitMode verticalFit
+        {
+            get { return m_VerticalFit; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_VerticalFit, value))
+                {
+                    SetDirty();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         [System.NonSerialized] private RectTransform m_Rect;
         private RectTransform rectTransform

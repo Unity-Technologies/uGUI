@@ -45,6 +45,9 @@ namespace UnityEngine.UI
                 m_ShowMaskGraphic = value;
                 if (graphic != null)
                     graphic.SetMaterialDirty();
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
         }
 

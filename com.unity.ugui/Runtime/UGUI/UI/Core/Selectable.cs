@@ -399,7 +399,13 @@ namespace UnityEngine.UI
         public Image image
         {
             get { return m_TargetGraphic as Image; }
-            set { m_TargetGraphic = value; }
+            set
+            {
+                m_TargetGraphic = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
         }
 
         /// <summary>

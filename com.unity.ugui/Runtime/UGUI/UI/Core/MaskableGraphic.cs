@@ -67,6 +67,9 @@ namespace UnityEngine.UI
                 m_Maskable = value;
                 m_ShouldRecalculateStencil = true;
                 SetMaterialDirty();
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
         }
 
@@ -86,6 +89,9 @@ namespace UnityEngine.UI
                     return;
 
                 m_IsMaskingGraphic = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
         }
 

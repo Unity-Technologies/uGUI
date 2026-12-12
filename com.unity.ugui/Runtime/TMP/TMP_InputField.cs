@@ -269,7 +269,6 @@ namespace TMPro
         /// <summary>
         /// Custom validation callback.
         /// </summary>
-        [SerializeField]
         private OnValidateInput m_OnValidateInput;
 
         [SerializeField]

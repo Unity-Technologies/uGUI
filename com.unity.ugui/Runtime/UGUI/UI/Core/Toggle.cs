@@ -63,6 +63,9 @@ namespace UnityEngine.UI
             {
                 SetToggleGroup(value, true);
                 PlayEffect(true);
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
         }
 

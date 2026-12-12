@@ -347,7 +347,17 @@ namespace UnityEngine.UI
         /// <summary>
         /// The time interval at which a drop down will appear and disappear
         /// </summary>
-        public float alphaFadeSpeed  { get { return m_AlphaFadeSpeed; } set { m_AlphaFadeSpeed = value; } }
+        public float alphaFadeSpeed
+        {
+            get { return m_AlphaFadeSpeed; }
+            set
+            {
+                m_AlphaFadeSpeed = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
         private GameObject m_Dropdown;
         private CanvasGroup m_DropdownCanvasGroup;
@@ -531,6 +541,10 @@ namespace UnityEngine.UI
                     m_CaptionImage.sprite = null;
                 m_CaptionImage.enabled = (m_CaptionImage.sprite != null);
             }
+
+#if PACKAGE_POLYSPATIAL
+            MarkDirty();
+#endif
         }
 
         /// <summary>

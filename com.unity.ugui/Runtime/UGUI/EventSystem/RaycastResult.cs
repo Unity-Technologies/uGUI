@@ -122,17 +122,20 @@ namespace UnityEngine.EventSystems
         /// <seealso cref="UnityEngine.UIElements.EventSystemUIToolkitInteroperabilityBridge"/>
         public IPanelComponent panelComponent;
 
-        //This is a visualElement but we rely on the getter being stripped to not pulling the type.
+        // Interface-typed: mentioning VisualElement in this assembly keeps all of UI Toolkit in builds that never use it.
         internal IEventHandler m_element;
 
         /// <summary>
         /// The UIToolkit Visual Element that was intersected by this raycast, if any.
         /// </summary>
-        /// <remarks>This is only useful in the context of EventSystem UI Toolkit interoperability.</remarks>
+        /// <remarks>
+        /// This is only useful in the context of EventSystem UI Toolkit interoperability.
+        /// Cast it to <see cref="VisualElement"/> to access the element.
+        /// </remarks>
         /// <seealso cref="UnityEngine.UIElements.EventSystemUIToolkitInteroperabilityBridge"/>
-        public VisualElement element
+        public IEventHandler element
         {
-            get => (VisualElement)m_element;
+            get => m_element;
             set => m_element = value;
         }
 #endif

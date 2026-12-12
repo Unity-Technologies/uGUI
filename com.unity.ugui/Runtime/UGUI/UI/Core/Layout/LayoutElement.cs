@@ -276,6 +276,10 @@ namespace UnityEngine.UI
         {
             if (!IsActive())
                 return;
+
+#if PACKAGE_POLYSPATIAL
+            MarkDirty();
+#endif
             LayoutRebuilder.MarkLayoutForRebuild(transform as RectTransform);
         }
 

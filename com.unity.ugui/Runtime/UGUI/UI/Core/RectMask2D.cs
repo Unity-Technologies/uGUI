@@ -64,6 +64,9 @@ namespace UnityEngine.UI
             {
                 m_Padding = value;
                 MaskUtilities.Notify2DMaskStateChanged(this);
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
         }
 
@@ -98,6 +101,9 @@ namespace UnityEngine.UI
                 m_Softness = Vector4.Max(value, Vector4.zero);
                 m_Version = k_EdgeSoftnessVersion;
                 MaskUtilities.Notify2DMaskStateChanged(this);
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
         }
 
@@ -328,9 +334,7 @@ namespace UnityEngine.UI
                 foreach (MaskableGraphic maskableTarget in m_MaskableTargets)
                 {
                     maskableTarget.SetClipRect(clipRect, validRect);
-
-                    if (maskableTarget.canvasRenderer.hasMoved)
-                        maskableTarget.Cull(clipRect, validRect);
+                    maskableTarget.Cull(clipRect, validRect);
                 }
             }
             else

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEditor;
@@ -86,22 +87,48 @@ namespace TMPro.EditorUtilities
             EditorGUI.BeginChangeCheck();
             EditorGUILayout.PropertyField(m_MaskableProp, k_MaskableLabel);
             if (EditorGUI.EndChangeCheck())
+                ApplyMaskableChange();
+        }
+
+        internal void ApplyMaskableChange()
+        {
+            bool value = m_MaskableProp.boolValue;
+            serializedObject.ApplyModifiedProperties();
+
+            var subGraphics = new List<MaskableGraphic>();
+            foreach (var selected in targets)
             {
-                bool value = m_MaskableProp.boolValue;
-
-                // Change needs to propagate to the child sub objects.
-                MaskableGraphic[] maskableGraphics = m_TextComponent.GetComponentsInChildren<MaskableGraphic>();
-
-                foreach (var graphicComponent in maskableGraphics)
+                var text = (TextMeshProUGUI)selected;
+                foreach (var graphic in text.GetComponentsInChildren<MaskableGraphic>())
                 {
-                    graphicComponent.maskable = value;
-
-                    // Force RectMask2D to re-evaluate clipping for this graphic
-                    graphicComponent.RecalculateClipping();
-                    EditorUtility.SetDirty(graphicComponent);
+                    if (graphic != text)
+                        subGraphics.Add(graphic);
                 }
+            }
 
-                m_HavePropertiesChanged = true;
+            if (subGraphics.Count > 0)
+            {
+                Undo.RecordObjects(subGraphics.ToArray(), "Modified Maskable");
+                foreach (var graphic in subGraphics)
+                    graphic.maskable = value;
+            }
+
+            RefreshMasking();
+            m_HavePropertiesChanged = true;
+        }
+
+        void RefreshMasking()
+        {
+            foreach (var selected in targets)
+            {
+                if (selected == null)
+                    continue;
+
+                foreach (var graphic in ((TextMeshProUGUI)selected).GetComponentsInChildren<MaskableGraphic>())
+                {
+                    graphic.RecalculateClipping();
+                    graphic.RecalculateMasking();
+                }
             }
         }
 
@@ -126,6 +153,7 @@ namespace TMPro.EditorUtilities
 
             if (undoEventId != lastUndoEventId)
             {
+                RefreshMasking();
                 for (int i = 0; i < targets.Length; i++)
                 {
                     //Debug.Log("Undo & Redo Performed detected in Editor Panel. Event ID:" + Undo.GetCurrentGroup());

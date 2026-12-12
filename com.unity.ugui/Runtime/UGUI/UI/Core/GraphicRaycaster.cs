@@ -81,12 +81,32 @@ namespace UnityEngine.UI
         /// <summary>
         /// Whether Graphics facing away from the raycaster are checked for raycasts.
         /// </summary>
-        public bool ignoreReversedGraphics { get {return m_IgnoreReversedGraphics; } set { m_IgnoreReversedGraphics = value; } }
+        public bool ignoreReversedGraphics
+        {
+            get {return m_IgnoreReversedGraphics; }
+            set
+            {
+                m_IgnoreReversedGraphics = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
         /// <summary>
         /// The type of objects that are checked to determine if they block graphic raycasts.
         /// </summary>
-        public BlockingObjects blockingObjects { get {return m_BlockingObjects; } set { m_BlockingObjects = value; } }
+        public BlockingObjects blockingObjects
+        {
+            get {return m_BlockingObjects; }
+            set
+            {
+                m_BlockingObjects = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
         /// <summary>Serialized backing field for <see cref="blockingMask"/>.</summary>
         [SerializeField]
@@ -95,7 +115,17 @@ namespace UnityEngine.UI
         /// <summary>
         /// The type of objects specified through LayerMask that are checked to determine if they block graphic raycasts.
         /// </summary>
-        public LayerMask blockingMask { get { return m_BlockingMask; } set { m_BlockingMask = value; } }
+        public LayerMask blockingMask
+        {
+            get { return m_BlockingMask; }
+            set
+            {
+                m_BlockingMask = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
+            }
+        }
 
         private Canvas m_Canvas;
 

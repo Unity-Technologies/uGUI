@@ -214,6 +214,9 @@ namespace UnityEngine.UI
 
                     if (m_RaycastTarget && isActiveAndEnabled)
                         GraphicRegistry.RegisterRaycastGraphicForCanvas(canvas, this);
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
                 }
                 m_RaycastTargetCache = value;
             }
@@ -235,6 +238,9 @@ namespace UnityEngine.UI
             set
             {
                 m_RaycastPadding = value;
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
         }
 
@@ -551,6 +557,9 @@ namespace UnityEngine.UI
 
                 m_Material = value;
                 SetMaterialDirty();
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
         }
 

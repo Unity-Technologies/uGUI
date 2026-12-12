@@ -65,7 +65,7 @@ SubShader {
 
 		struct v2f
 		{
-			float4 vertex		: POSITION;
+			float4 vertex		: SV_POSITION;
 			fixed4 color		: COLOR;
 			float2 texcoord0	: TEXCOORD0;
 			float4 mask			: TEXCOORD2;

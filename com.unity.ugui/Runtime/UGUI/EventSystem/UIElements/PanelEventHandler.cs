@@ -441,7 +441,6 @@ namespace UnityEngine.UIElements
                 if (!ReadPointerData(m_PointerEvent, eventData))
                     continue;
 
-                //Cannot use m_PointerEvent.elementUnderPointer as it would keep the VisualElement type alive for code stripping.
                 m_Panel.SetTopElementUnderPointer(m_PointerEvent.pointerId, m_PointerEvent.m_elementUnderPointer, m_PointerEvent.position);
 
                 m_Panel.CommitElementUnderPointers();
@@ -489,12 +488,9 @@ namespace UnityEngine.UIElements
             public Ray worldRay { get; private set; }
             public IPanelComponent panelComponent { get; private set; }
 
-            //keep reference as object for code stripping the VisualElement type
+            // Interface-typed: mentioning VisualElement here keeps all of UI Toolkit in builds that never use it.
             internal IEventHandler m_elementTarget;
-            public VisualElement elementTarget { get => (VisualElement)m_elementTarget; }
-
             internal IEventHandler m_elementUnderPointer;
-            public VisualElement elementUnderPointer { get => (VisualElement)m_elementUnderPointer; }
 
             public void Read(PanelEventHandler self, PointerEventData eventData, PointerEventType eventType)
             {

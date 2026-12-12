@@ -47,6 +47,9 @@ namespace UnityEngine.UI
                 m_EffectColor = value;
                 if (graphic != null)
                     graphic.SetVerticesDirty();
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
         }
 
@@ -75,6 +78,9 @@ namespace UnityEngine.UI
 
                 if (graphic != null)
                     graphic.SetVerticesDirty();
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
         }
 
@@ -89,6 +95,9 @@ namespace UnityEngine.UI
                 m_UseGraphicAlpha = value;
                 if (graphic != null)
                     graphic.SetVerticesDirty();
+#if PACKAGE_POLYSPATIAL
+                MarkDirty();
+#endif
             }
         }
 

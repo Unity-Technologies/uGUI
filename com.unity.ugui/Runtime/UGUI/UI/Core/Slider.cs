@@ -83,7 +83,21 @@ namespace UnityEngine.UI
         /// ]]>
         ///</code>
         /// </example>
-        public RectTransform fillRect { get { return m_FillRect; } set { if (SetPropertyUtility.SetClass(ref m_FillRect, value)) {UpdateCachedReferences(); UpdateVisuals(); } } }
+        public RectTransform fillRect
+        {
+            get { return m_FillRect; }
+            set
+            {
+                if (SetPropertyUtility.SetClass(ref m_FillRect, value))
+                {
+                    UpdateCachedReferences();
+                    UpdateVisuals();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         [SerializeField]
         private RectTransform m_HandleRect;
@@ -115,7 +129,21 @@ namespace UnityEngine.UI
         /// ]]>
         ///</code>
         /// </example>
-        public RectTransform handleRect { get { return m_HandleRect; } set { if (SetPropertyUtility.SetClass(ref m_HandleRect, value)) { UpdateCachedReferences(); UpdateVisuals(); } } }
+        public RectTransform handleRect
+        {
+            get { return m_HandleRect; }
+            set
+            {
+                if (SetPropertyUtility.SetClass(ref m_HandleRect, value))
+                {
+                    UpdateCachedReferences();
+                    UpdateVisuals();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         [Space]
 
@@ -148,7 +176,20 @@ namespace UnityEngine.UI
         /// ]]>
         ///</code>
         /// </example>
-        public Direction direction { get { return m_Direction; } set { if (SetPropertyUtility.SetStruct(ref m_Direction, value)) UpdateVisuals(); } }
+        public Direction direction
+        {
+            get { return m_Direction; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_Direction, value))
+                {
+                    UpdateVisuals();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         [SerializeField]
         private float m_MinValue = 0;
@@ -176,7 +217,21 @@ namespace UnityEngine.UI
         /// ]]>
         ///</code>
         /// </example>
-        public float minValue { get { return m_MinValue; } set { if (SetPropertyUtility.SetStruct(ref m_MinValue, value)) { Set(m_Value); UpdateVisuals(); } } }
+        public float minValue
+        {
+            get { return m_MinValue; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_MinValue, value))
+                {
+                    Set(m_Value);
+                    UpdateVisuals();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         [SerializeField]
         private float m_MaxValue = 1;
@@ -204,7 +259,21 @@ namespace UnityEngine.UI
         /// ]]>
         ///</code>
         /// </example>
-        public float maxValue { get { return m_MaxValue; } set { if (SetPropertyUtility.SetStruct(ref m_MaxValue, value)) { Set(m_Value); UpdateVisuals(); } } }
+        public float maxValue
+        {
+            get { return m_MaxValue; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_MaxValue, value))
+                {
+                    Set(m_Value);
+                    UpdateVisuals();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         [SerializeField]
         private bool m_WholeNumbers = false;
@@ -232,7 +301,21 @@ namespace UnityEngine.UI
         /// ]]>
         ///</code>
         /// </example>
-        public bool wholeNumbers { get { return m_WholeNumbers; } set { if (SetPropertyUtility.SetStruct(ref m_WholeNumbers, value)) { Set(m_Value); UpdateVisuals(); } } }
+        public bool wholeNumbers
+        {
+            get { return m_WholeNumbers; }
+            set
+            {
+                if (SetPropertyUtility.SetStruct(ref m_WholeNumbers, value))
+                {
+                    Set(m_Value);
+                    UpdateVisuals();
+#if PACKAGE_POLYSPATIAL
+                    MarkDirty();
+#endif
+                }
+            }
+        }
 
         /// <summary>Serialized backing field for <see cref="value"/>.</summary>
         [SerializeField]
@@ -554,7 +637,9 @@ namespace UnityEngine.UI
                 return;
 
             m_Value = newValue;
+#if PACKAGE_POLYSPATIAL
             MarkDirty();
+#endif
             UpdateVisuals();
             if (sendCallback)
             {

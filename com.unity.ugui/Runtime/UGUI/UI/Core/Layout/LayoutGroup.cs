@@ -548,6 +548,9 @@ namespace UnityEngine.UI
                 return;
             currentValue = newValue;
             SetDirty();
+#if PACKAGE_POLYSPATIAL
+            MarkDirty();
+#endif
         }
 
         /// <summary>

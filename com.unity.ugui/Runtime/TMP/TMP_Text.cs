@@ -153,7 +153,6 @@ namespace TMPro
             get { return m_TextPreprocessor; }
             set { m_TextPreprocessor = value; }
         }
-        [SerializeField]
         protected ITextPreprocessor m_TextPreprocessor;
 
         /// <summary>
@@ -7692,7 +7691,8 @@ namespace TMPro
                     case MarkupTag.SLASH_SUBSCRIPT:
                         if ((m_FontStyleInternal & FontStyles.Subscript) == FontStyles.Subscript)
                         {
-                            var previousFontAsset = m_materialReferenceStack.Pop().fontAsset;
+                            var previousFontAsset = m_materialReferenceStack.CurrentItem().fontAsset;
+                            m_materialReferenceStack.Remove();
                             if (m_fontScaleMultiplier < 1)
                             {
                                 m_baselineOffset = m_baselineOffsetStack.Pop();
@@ -7716,7 +7716,8 @@ namespace TMPro
                     case MarkupTag.SLASH_SUPERSCRIPT:
                         if ((m_FontStyleInternal & FontStyles.Superscript) == FontStyles.Superscript)
                         {
-                            var previousFontAsset = m_materialReferenceStack.Pop().fontAsset;
+                            var previousFontAsset = m_materialReferenceStack.CurrentItem().fontAsset;
+                            m_materialReferenceStack.Remove();
                             if (m_fontScaleMultiplier < 1)
                             {
                                 m_baselineOffset = m_baselineOffsetStack.Pop();

@@ -167,7 +167,7 @@ namespace UnityEditor.UI
 
                     case Selectable.Transition.SpriteSwap:
                         if (graphic as Image == null)
-                            EditorGUILayout.HelpBox("You must have a Image target in order to use a sprite swap transition.", MessageType.Warning);
+                            EditorGUILayout.HelpBox("You must have an Image target in order to use a sprite swap transition.", MessageType.Warning);
                         break;
                 }
 
