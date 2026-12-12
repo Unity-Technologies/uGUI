@@ -1396,6 +1396,19 @@ namespace TMPro.EditorUtilities
         }
 
 
+        internal static string GetDefaultSaveDirectory(string sourceAssetPath)
+        {
+            if (string.IsNullOrEmpty(sourceAssetPath))
+                return Application.dataPath;
+
+            bool isInAssets = sourceAssetPath.StartsWith("Assets/", System.StringComparison.Ordinal);
+            bool isInEmbeddedPackage = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(sourceAssetPath)?.source == UnityEditor.PackageManager.PackageSource.Embedded;
+            if (!isInAssets && !isInEmbeddedPackage)
+                return Application.dataPath;
+
+            return new FileInfo(sourceAssetPath).DirectoryName;
+        }
+
         /// <summary>
         /// Open Save Dialog to provide the option save the font asset using the name of the source font file. This also appends SDF to the name if using any of the SDF Font Asset creation modes.
         /// </summary>
@@ -1404,8 +1417,7 @@ namespace TMPro.EditorUtilities
         {
             string filePath;
 
-            // Save new Font Asset and open save file requester at Source Font File location.
-            string saveDirectory = new FileInfo(AssetDatabase.GetAssetPath(sourceObject)).DirectoryName;
+            string saveDirectory = GetDefaultSaveDirectory(AssetDatabase.GetAssetPath(sourceObject));
 
             if (((GlyphRasterModes)m_GlyphRenderMode & GlyphRasterModes.RASTER_MODE_BITMAP) == GlyphRasterModes.RASTER_MODE_BITMAP)
             {
@@ -1436,8 +1448,7 @@ namespace TMPro.EditorUtilities
         {
             string filePath;
 
-            // Save new Font Asset and open save file requester at Source Font File location.
-            string saveDirectory = new FileInfo(AssetDatabase.GetAssetPath(sourceObject)).DirectoryName;
+            string saveDirectory = GetDefaultSaveDirectory(AssetDatabase.GetAssetPath(sourceObject));
 
             filePath = EditorUtility.SaveFilePanel("Save TextMesh Pro! Font Asset File", saveDirectory, sourceObject.name, "asset");
 
