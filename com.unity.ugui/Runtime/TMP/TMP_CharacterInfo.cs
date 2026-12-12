@@ -218,6 +218,7 @@ namespace TMPro
         internal float adjustedAscender;
         internal float adjustedDescender;
         internal float adjustedHorizontalAdvance;
+        internal float boldSpacingAdjustment;
 
         public float aspectRatio;
         public float scale;

@@ -274,8 +274,6 @@ namespace UnityEngine.UI
         [SerializeField]
         private OnChangeEvent m_OnValueChanged = new OnChangeEvent();
 
-        [FormerlySerializedAs("onValidateInput")]
-        [SerializeField]
         private OnValidateInput m_OnValidateInput;
 
         [FormerlySerializedAs("selectionColor")]

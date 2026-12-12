@@ -53,7 +53,8 @@ namespace TMPro
         protected override void SetAtlasPopulationMode(TMP_FontAsset fontAsset, bool dynamic) =>
             fontAsset.atlasPopulationMode = dynamic ? AtlasPopulationMode.Dynamic : AtlasPopulationMode.Static;
 
-        protected override void SetClearDynamicDataOnBuild(TMP_FontAsset fontAsset, bool clear) => fontAsset.clearDynamicDataOnBuild = clear;
+        protected override void SetClearDynamicDataOnBuild(TMP_FontAsset fontAsset, bool clear) =>
+            fontAsset.dynamicDataPersistence = clear ? UnityEngine.TextCore.Text.DynamicDataPersistence.SessionOnly : UnityEngine.TextCore.Text.DynamicDataPersistence.Persistent;
 
         protected override void ClearStandardPipelineTables(TMP_FontAsset fontAsset)
         {

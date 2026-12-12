@@ -457,6 +457,7 @@ namespace TMPro
             if (fontAsset.nativeFontAsset == IntPtr.Zero)
                 return false;
 
+            fontAsset.SyncNativeStyleSettings();
             m_NativeSettings.fontAsset = fontAsset.nativeFontAsset;
 
             var textSettings = GetTextSettings();

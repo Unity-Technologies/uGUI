@@ -152,7 +152,7 @@ namespace TMPro
             TMP_FontAsset fontAsset = ScriptableObject.CreateInstance<TMP_FontAsset>();
             AssetDatabase.CreateAsset(fontAsset, newAssetFilePathWithName);
 
-            fontAsset.version = "1.1.0";
+            fontAsset.version = TMP_FontAsset.k_Version;
             fontAsset.faceInfo = FontEngine.GetFaceInfo(faceHandle);
 
             // Set font reference and GUID
@@ -161,7 +161,7 @@ namespace TMPro
             fontAsset.m_SourceFontFile_EditorRef = font;
 
             fontAsset.atlasPopulationMode = AtlasPopulationMode.Dynamic;
-            fontAsset.clearDynamicDataOnBuild = TMP_Settings.clearDynamicDataOnBuild;
+            fontAsset.dynamicDataPersistence = UnityEngine.TextCore.Text.DynamicDataPersistence.SessionOnly;
 
             // Get all font features
             //fontAsset.ImportFontFeatures();

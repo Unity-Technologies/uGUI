@@ -2978,7 +2978,7 @@ namespace TMPro
                 if (m_textElementType == TMP_TextElementType.Character)
                 {
                     bool isBold = !isUsingAltTypeface && (m_FontStyleInternal & FontStyles.Bold) == FontStyles.Bold;
-                    boldSpacingAdjustment = isBold ? m_currentFontAsset.boldSpacing : 0;
+                    boldSpacingAdjustment = isBold ? m_currentFontAsset.boldSpacing * m_currentFontSize * 0.01f * orthographicMultiplier : 0;
 
                     if (m_currentMaterial != null && m_currentMaterial.HasProperty(ShaderUtilities.ID_GradientScale) && m_currentMaterial.HasProperty(ShaderUtilities.ID_ScaleRatio_A))
                     {
@@ -2993,6 +2993,7 @@ namespace TMPro
                             padding = gradientScale - style_padding;
                     }
                 }
+                m_textInfo.characterInfo[m_characterCount].boldSpacingAdjustment = boldSpacingAdjustment;
                 #endregion Handle Style Padding
 
 
@@ -3438,7 +3439,8 @@ namespace TMPro
                             {
                                 // Handle Character Width Adjustments
                                 #region Character Width Adjustments
-                                if (m_charWidthAdjDelta < m_charWidthMaxAdj / 100 && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
+                                float charWidthMaxAdjFraction = m_charWidthMaxAdj / 100;
+                                if (m_charWidthAdjDelta < charWidthMaxAdjFraction && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
                                 {
                                     float adjustedTextWidth = textWidth;
 
@@ -3448,7 +3450,7 @@ namespace TMPro
 
                                     float adjustmentDelta = textWidth - (widthOfTextArea - 0.0001f) * (isJustifiedOrFlush ? 1.05f : 1.0f);
                                     m_charWidthAdjDelta += adjustmentDelta / adjustedTextWidth;
-                                    m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, m_charWidthMaxAdj / 100);
+                                    m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, charWidthMaxAdjFraction);
 
                                     //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Character Width by " + (m_charWidthAdjDelta * 100) + "%");
                                     k_HandleHorizontalLineBreakingMarker.End();
@@ -3536,7 +3538,8 @@ namespace TMPro
 
                                     // Handle Character Width Adjustments
                                     #region Character Width Adjustments
-                                    if (m_charWidthAdjDelta < m_charWidthMaxAdj / 100 && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
+                                    float charWidthMaxAdjFraction = m_charWidthMaxAdj / 100;
+                                    if (m_charWidthAdjDelta < charWidthMaxAdjFraction && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
                                     {
                                         float adjustedTextWidth = textWidth;
 
@@ -3546,7 +3549,7 @@ namespace TMPro
 
                                         float adjustmentDelta = textWidth - (widthOfTextArea - 0.0001f) * (isJustifiedOrFlush ? 1.05f : 1.0f);
                                         m_charWidthAdjDelta += adjustmentDelta / adjustedTextWidth;
-                                        m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, m_charWidthMaxAdj / 100);
+                                        m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, charWidthMaxAdjFraction);
 
                                         //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Character Width by " + (m_charWidthAdjDelta * 100) + "%");
                                         k_HandleVerticalLineBreakingMarker.End();
@@ -3585,7 +3588,7 @@ namespace TMPro
                                     case TextOverflowModes.Overflow:
                                     case TextOverflowModes.ScrollRect:
                                     case TextOverflowModes.Masking:
-                                        InsertNewLine(i, baseScale, currentElementScale, currentEmScale, boldSpacingAdjustment, characterSpacingAdjustment, widthOfTextArea, lineGap, ref isMaxVisibleDescenderSet, ref maxVisibleDescender);
+                                        InsertNewLine(i, baseScale, currentElementScale, currentEmScale, characterSpacingAdjustment, widthOfTextArea, lineGap, ref isMaxVisibleDescenderSet, ref maxVisibleDescender);
                                         isStartOfNewLine = true;
                                         isFirstWordOfLine = true;
                                         k_HandleVerticalLineBreakingMarker.End();
@@ -3654,7 +3657,7 @@ namespace TMPro
                                         // Add new page
                                         m_isNewPage = true;
 
-                                        InsertNewLine(i, baseScale, currentElementScale, currentEmScale, boldSpacingAdjustment, characterSpacingAdjustment, widthOfTextArea, lineGap, ref isMaxVisibleDescenderSet, ref maxVisibleDescender);
+                                        InsertNewLine(i, baseScale, currentElementScale, currentEmScale, characterSpacingAdjustment, widthOfTextArea, lineGap, ref isMaxVisibleDescenderSet, ref maxVisibleDescender);
 
                                         m_startOfLineAscender = 0;
                                         m_lineOffset = 0;
@@ -3698,7 +3701,7 @@ namespace TMPro
                                 //}
 
                                 // New line of text does not exceed vertical bounds of text container
-                                InsertNewLine(i, baseScale, currentElementScale, currentEmScale, boldSpacingAdjustment, characterSpacingAdjustment, widthOfTextArea, lineGap, ref isMaxVisibleDescenderSet, ref maxVisibleDescender);
+                                InsertNewLine(i, baseScale, currentElementScale, currentEmScale, characterSpacingAdjustment, widthOfTextArea, lineGap, ref isMaxVisibleDescenderSet, ref maxVisibleDescender);
                                 isStartOfNewLine = true;
                                 isFirstWordOfLine = true;
                                 k_HandleHorizontalLineBreakingMarker.End();
@@ -3712,7 +3715,8 @@ namespace TMPro
                             {
                                 // Handle Character Width Adjustments
                                 #region Character Width Adjustments
-                                if (m_charWidthAdjDelta < m_charWidthMaxAdj / 100)
+                                float charWidthMaxAdjFraction = m_charWidthMaxAdj / 100;
+                                if (m_charWidthAdjDelta < charWidthMaxAdjFraction)
                                 {
                                     float adjustedTextWidth = textWidth;
 
@@ -3722,7 +3726,7 @@ namespace TMPro
 
                                     float adjustmentDelta = textWidth - (widthOfTextArea - 0.0001f) * (isJustifiedOrFlush ? 1.05f : 1.0f);
                                     m_charWidthAdjDelta += adjustmentDelta / adjustedTextWidth;
-                                    m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, m_charWidthMaxAdj / 100);
+                                    m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, charWidthMaxAdjFraction);
 
                                     //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Character Width by " + (m_charWidthAdjDelta * 100) + "%");
                                     k_HandleHorizontalLineBreakingMarker.End();
@@ -4012,14 +4016,14 @@ namespace TMPro
                 }
                 else if (isRightToLeftText)
                 {
-                    m_xAdvance -= (glyphAdjustments.xAdvance * currentElementScale + (m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment + boldSpacingAdjustment) * currentEmScale + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
+                    m_xAdvance -= (glyphAdjustments.xAdvance * currentElementScale + (m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment) * currentEmScale + boldSpacingAdjustment + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
 
                     if (isWhiteSpace || charCode == 0x200B)
                         m_xAdvance -= m_wordSpacing * currentEmScale;
                 }
                 else
                 {
-                    m_xAdvance += ((currentGlyphMetrics.horizontalAdvance * m_FXScale.x + glyphAdjustments.xAdvance) * currentElementScale + (m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment + boldSpacingAdjustment) * currentEmScale + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
+                    m_xAdvance += ((currentGlyphMetrics.horizontalAdvance * m_FXScale.x + glyphAdjustments.xAdvance) * currentElementScale + (m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment) * currentEmScale + boldSpacingAdjustment + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
 
                     if (isWhiteSpace || charCode == 0x200B)
                         m_xAdvance += m_wordSpacing * currentEmScale;
@@ -4124,11 +4128,9 @@ namespace TMPro
                     if (m_textInfo.lineInfo[m_lineNumber].characterCount == 1)
                         m_textInfo.lineInfo[m_lineNumber].alignment = m_lineJustification;
 
-                    float maxAdvanceOffset = ((m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment + boldSpacingAdjustment) * currentEmScale + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
-                    if (m_textInfo.characterInfo[m_lastVisibleCharacterOfLine].isVisible)
-                        m_textInfo.lineInfo[m_lineNumber].maxAdvance = m_textInfo.characterInfo[m_lastVisibleCharacterOfLine].xAdvance + (isRightToLeftText ? maxAdvanceOffset : - maxAdvanceOffset);
-                    else
-                        m_textInfo.lineInfo[m_lineNumber].maxAdvance = m_textInfo.characterInfo[m_lastCharacterOfLine].xAdvance + (isRightToLeftText ? maxAdvanceOffset : - maxAdvanceOffset);
+                    int lineEndCharacterIndex = m_textInfo.characterInfo[m_lastVisibleCharacterOfLine].isVisible ? m_lastVisibleCharacterOfLine : m_lastCharacterOfLine;
+                    float maxAdvanceOffset = ((m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment) * currentEmScale + m_textInfo.characterInfo[lineEndCharacterIndex].boldSpacingAdjustment + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
+                    m_textInfo.lineInfo[m_lineNumber].maxAdvance = m_textInfo.characterInfo[lineEndCharacterIndex].xAdvance + (isRightToLeftText ? maxAdvanceOffset : - maxAdvanceOffset);
 
                     m_textInfo.lineInfo[m_lineNumber].baseline = 0 - m_lineOffset;
                     m_textInfo.lineInfo[m_lineNumber].ascender = lineAscender;
@@ -4304,7 +4306,8 @@ namespace TMPro
             if (/* !m_isCharacterWrappingEnabled && */ m_enableAutoSizing && fontSizeDelta > 0.051f && m_fontSize < m_fontSizeMax && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
             {
                 // Reset character width adjustment delta
-                if (m_charWidthAdjDelta < m_charWidthMaxAdj / 100)
+                float charWidthMaxAdjFraction = m_charWidthMaxAdj / 100;
+                if (m_charWidthAdjDelta < charWidthMaxAdjFraction)
                     m_charWidthAdjDelta = 0;
 
                 m_minFontSize = m_fontSize;

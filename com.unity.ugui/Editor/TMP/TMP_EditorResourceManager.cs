@@ -16,29 +16,13 @@ namespace TMPro
             TMP_FontAsset.RegisterResourceForReimport += TMP_EditorResourceManager.RegisterResourceForReimport;
             TMP_FontAsset.OnFontAssetTextureChanged += TMP_EditorResourceManager.AddTextureToAsset;
             TMP_FontAsset.SetAtlasTextureIsReadable +=  FontEngineEditorUtilities.SetAtlasTextureIsReadable;
+            TMP_FontAsset.OnAtlasTexturePersistenceChanged += TMP_EditorResourceManager.ConfigureAtlasTexturePersistence;
+            TMP_FontAsset.OnAtlasTextureUploaded += TMP_EditorResourceManager.ClearAtlasTextureDirtyState;
+            TMP_FontAsset.EditorIsBuildingPlayer += () => BuildPipeline.isBuildingPlayer;
             TMP_FontAsset.GetSourceFontRef += TMP_EditorResourceManager.GetSourceFontRef;
             TMP_FontAsset.SetSourceFontGUID += TMP_EditorResourceManager.SetSourceFontGUID;
             TMP_FontAsset.ResolveDynamicSourceFont += TMP_FontSubsetter.ResolveDynamicSourceFont;
-
-            // Callback to handle clearing dynamic font asset data when closing the Editor
-            EditorApplication.quitting += () =>
-            {
-                // Find all font assets in the project
-                string searchPattern = "t:TMP_FontAsset";
-                string[] fontAssetGUIDs = AssetDatabase.FindAssets(searchPattern);
-
-                for (int i = 0; i < fontAssetGUIDs.Length; i++)
-                {
-                    string fontAssetPath = AssetDatabase.GUIDToAssetPath(fontAssetGUIDs[i]);
-                    TMP_FontAsset fontAsset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(fontAssetPath);
-
-                    if (fontAsset != null && (fontAsset.atlasPopulationMode == AtlasPopulationMode.Dynamic || fontAsset.atlasPopulationMode == AtlasPopulationMode.DynamicOS) && fontAsset.clearDynamicDataOnBuild && fontAsset.atlasTexture.width > 1)
-                    {
-                        Debug.Log("Clearing [" + fontAsset.name + "] dynamic font asset data.");
-                        fontAsset.ClearCharacterAndGlyphTablesInternal();
-                    }
-                }
-            };
+            Undo.undoRedoEvent += (in UndoRedoInfo _) => TMP_FontAsset.ResetSessionDynamicDataRestoredByUndo();
         }
     }
 
@@ -203,6 +187,13 @@ namespace TMPro
             if (!EditorUtility.IsPersistent(obj))
                 return;
 
+            // Glyph adds upload the atlas, which dirties it.
+            if (obj is TMP_FontAsset fontAsset && fontAsset.hasSessionOnlyDynamicData && fontAsset.atlasTextures != null)
+            {
+                foreach (var texture in fontAsset.atlasTextures)
+                    ClearAtlasTextureDirtyState(texture);
+            }
+
             instance.InternalRegisterResourceForUpdate(obj);
         }
 
@@ -245,7 +236,7 @@ namespace TMPro
         internal static void AddTextureToAsset(Texture tex, Object obj)
         {
             // Return if referenced object is not a persistent asset
-            if (!EditorUtility.IsPersistent(obj))
+            if (!EditorUtility.IsPersistent(obj) || (obj.hideFlags & HideFlags.DontSave) != 0)
                 return;
 
             if (IsInImmutablePackage(obj))
@@ -256,10 +247,59 @@ namespace TMPro
                 return;
             }
 
+            if (HasSessionOnlyDynamicData(obj))
+            {
+                if (tex != null)
+                    tex.hideFlags = HideFlags.DontSave;
+
+                return;
+            }
+
             if (tex != null)
                 AssetDatabase.AddObjectToAsset(tex, obj);
 
             RegisterResourceForReimport(obj);
+        }
+
+        internal static bool HasSessionOnlyDynamicData(Object obj)
+        {
+            return obj is TMP_FontAsset fontAsset && fontAsset.hasSessionOnlyDynamicData;
+        }
+
+        internal static void ConfigureAtlasTexturePersistence(TMP_FontAsset fontAsset)
+        {
+            if (fontAsset == null || fontAsset.atlasTextures == null)
+                return;
+
+            bool sessionOnly = HasSessionOnlyDynamicData(fontAsset);
+
+            foreach (var texture in fontAsset.atlasTextures)
+            {
+                if (texture != null)
+                    FontEngineEditorUtilities.SetAtlasTextureSessionOnly(texture, sessionOnly);
+            }
+        }
+
+        // Pages added while the asset was session-only are transient; once it persists, they must ship in the file.
+        internal static void PersistAtlasTextures(TMP_FontAsset fontAsset)
+        {
+            if (fontAsset.atlasTextures == null)
+                return;
+
+            foreach (var texture in fontAsset.atlasTextures)
+            {
+                if (texture == null || (texture.hideFlags & HideFlags.DontSave) == 0)
+                    continue;
+
+                texture.hideFlags = HideFlags.None;
+                AssetDatabase.AddObjectToAsset(texture, fontAsset);
+            }
+        }
+
+        internal static void ClearAtlasTextureDirtyState(Texture2D texture)
+        {
+            if (texture != null && FontEngineEditorUtilities.IsAtlasTextureSessionOnly(texture))
+                EditorUtility.ClearDirty(texture);
         }
 
         internal static bool IsInImmutablePackage(Object obj)
@@ -315,7 +355,7 @@ namespace TMPro
             for (int i = 0; i < objReImportCount; i++)
             {
                 Object obj = m_ObjectReImportQueue[i];
-                if (obj != null)
+                if (obj != null && !HasSessionOnlyDynamicData(obj))
                 {
                     string assetPath = AssetDatabase.GetAssetPath(obj);
 

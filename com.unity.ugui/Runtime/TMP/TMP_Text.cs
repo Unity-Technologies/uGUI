@@ -153,7 +153,6 @@ namespace TMPro
             get { return m_TextPreprocessor; }
             set { m_TextPreprocessor = value; }
         }
-        [SerializeField]
         protected ITextPreprocessor m_TextPreprocessor;
 
         /// <summary>
@@ -2764,6 +2763,19 @@ namespace TMPro
         }
 
         /// <summary>
+        /// <para>Formatted string containing a pattern and two integer values representing the text to be rendered.</para>
+        /// <para>Ex. TMP_Text.SetText("{0} / {1}", 3, 7);</para>
+        /// <para>Results "3 / 7".</para>
+        /// </summary>
+        /// <param name="sourceText">String containing the pattern.</param>
+        /// <param name="arg0">First integer value.</param>
+        /// <param name="arg1">Second integer value.</param>
+        public void SetText(string sourceText, int arg0, int arg1)
+        {
+            SetText(sourceText, arg0, arg1, 0, 0, 0, 0, 0, 0);
+        }
+
+        /// <summary>
         /// <para>Formatted string containing a pattern and a value representing the text to be rendered.</para>
         /// <para>Ex. TMP_Text.SetText("A = {0}, B = {1:00}, C = {2:000.0}", 10.75f, 10.75f, 10.75f);</para>
         /// <para>Results "A = 10.75, B = 11, C = 010.8."</para>
@@ -4749,7 +4761,7 @@ namespace TMPro
                 #region Handle Style Padding
                 float boldSpacingAdjustment = 0;
                 if (m_textElementType == TMP_TextElementType.Character && !isUsingAltTypeface && ((m_FontStyleInternal & FontStyles.Bold) == FontStyles.Bold)) // Checks for any combination of Bold Style.
-                    boldSpacingAdjustment = m_currentFontAsset.boldSpacing;
+                    boldSpacingAdjustment = m_currentFontAsset.boldSpacing * m_currentFontSize * 0.01f * orthographicMultiplier;
                 #endregion Handle Style Padding
 
                 m_internalCharacterInfo[m_characterCount].origin = m_xAdvance + glyphAdjustments.xPlacement * currentElementScale;
@@ -4890,7 +4902,8 @@ namespace TMPro
                             {
                                 // Handle Character Width Adjustments
                                 #region Character Width Adjustments
-                                if (m_charWidthAdjDelta < m_charWidthMaxAdj / 100 && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
+                                float charWidthMaxAdjFraction = m_charWidthMaxAdj / 100;
+                                if (m_charWidthAdjDelta < charWidthMaxAdjFraction && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
                                 {
                                     float adjustedTextWidth = textWidth;
 
@@ -4900,7 +4913,7 @@ namespace TMPro
 
                                     float adjustmentDelta = textWidth - (widthOfTextArea - 0.0001f) * (isJustifiedOrFlush ? 1.05f : 1.0f);
                                     m_charWidthAdjDelta += adjustmentDelta / adjustedTextWidth;
-                                    m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, m_charWidthMaxAdj / 100);
+                                    m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, charWidthMaxAdjFraction);
 
                                     //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Character Width by " + (m_charWidthAdjDelta * 100) + "%");
                                     return Vector2.zero;
@@ -5020,7 +5033,7 @@ namespace TMPro
                 }
                 else
                 {
-                    m_xAdvance += ((currentGlyphMetrics.horizontalAdvance * m_FXScale.x + glyphAdjustments.xAdvance) * currentElementScale + (m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment + boldSpacingAdjustment) * currentEmScale + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
+                    m_xAdvance += ((currentGlyphMetrics.horizontalAdvance * m_FXScale.x + glyphAdjustments.xAdvance) * currentElementScale + (m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment) * currentEmScale + boldSpacingAdjustment + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
 
                     if (isWhiteSpace || charCode == 0x200B)
                         m_xAdvance += m_wordSpacing * currentEmScale;
@@ -5185,7 +5198,8 @@ namespace TMPro
             if (isTextAutoSizingEnabled && fontSizeDelta > 0.051f && fontSize < m_fontSizeMax && m_AutoSizeIterationCount < m_AutoSizeMaxIterationCount)
             {
                 // Reset character width adjustment delta
-                if (m_charWidthAdjDelta < m_charWidthMaxAdj / 100)
+                float charWidthMaxAdjFraction = m_charWidthMaxAdj / 100;
+                if (m_charWidthAdjDelta < charWidthMaxAdjFraction)
                     m_charWidthAdjDelta = 0;
 
                 m_minFontSize = fontSize;
@@ -5375,7 +5389,7 @@ namespace TMPro
         public virtual void ComputeMarginSize() { }
 
 
-        internal void InsertNewLine(int i, float baseScale, float currentElementScale, float currentEmScale, float boldSpacingAdjustment, float characterSpacingAdjustment, float width, float lineGap, ref bool isMaxVisibleDescenderSet, ref float maxVisibleDescender)
+        internal void InsertNewLine(int i, float baseScale, float currentElementScale, float currentEmScale, float characterSpacingAdjustment, float width, float lineGap, ref bool isMaxVisibleDescenderSet, ref float maxVisibleDescender)
         {
             k_InsertNewLineMarker.Begin();
 
@@ -5415,7 +5429,7 @@ namespace TMPro
             m_textInfo.lineInfo[m_lineNumber].width = width;
 
             float glyphAdjustment = m_textInfo.characterInfo[m_lastVisibleCharacterOfLine].adjustedHorizontalAdvance;
-            float maxAdvanceOffset = (glyphAdjustment * currentElementScale + (m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment + boldSpacingAdjustment) * currentEmScale + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
+            float maxAdvanceOffset = (glyphAdjustment * currentElementScale + (m_currentFontAsset.normalSpacingOffset + characterSpacingAdjustment) * currentEmScale + m_textInfo.characterInfo[m_lastVisibleCharacterOfLine].boldSpacingAdjustment + m_cSpacing) * (1 - m_charWidthAdjDelta) * m_characterHorizontalScale;
             float adjustedHorizontalAdvance = m_textInfo.lineInfo[m_lineNumber].maxAdvance = m_textInfo.characterInfo[m_lastVisibleCharacterOfLine].xAdvance + (isRightToLeftText ? maxAdvanceOffset : - maxAdvanceOffset);
             m_textInfo.characterInfo[m_lastVisibleCharacterOfLine].xAdvance = adjustedHorizontalAdvance;
 
@@ -7713,7 +7727,8 @@ namespace TMPro
                     case MarkupTag.SLASH_SUBSCRIPT:
                         if ((m_FontStyleInternal & FontStyles.Subscript) == FontStyles.Subscript)
                         {
-                            var previousFontAsset = m_materialReferenceStack.Pop().fontAsset;
+                            var previousFontAsset = m_materialReferenceStack.CurrentItem().fontAsset;
+                            m_materialReferenceStack.Remove();
                             if (m_fontScaleMultiplier < 1)
                             {
                                 m_baselineOffset = m_baselineOffsetStack.Pop();
@@ -7737,7 +7752,8 @@ namespace TMPro
                     case MarkupTag.SLASH_SUPERSCRIPT:
                         if ((m_FontStyleInternal & FontStyles.Superscript) == FontStyles.Superscript)
                         {
-                            var previousFontAsset = m_materialReferenceStack.Pop().fontAsset;
+                            var previousFontAsset = m_materialReferenceStack.CurrentItem().fontAsset;
+                            m_materialReferenceStack.Remove();
                             if (m_fontScaleMultiplier < 1)
                             {
                                 m_baselineOffset = m_baselineOffsetStack.Pop();

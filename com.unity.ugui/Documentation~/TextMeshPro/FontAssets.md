@@ -58,18 +58,15 @@ To clear a FontAsset:
 
 This preserves the custom ligatures, kernings, and diacritical marks you added to the font asset when clearing the atlas.
 
-## Clear Dynamic Data on Build
+## Dynamic Data
 
-The "Clear Dynamic Data on Build" option works like the "Clear Dynamic Data" context menu option but also clears data when building the project or closing the Editor.
+The **Dynamic Data** option determines what happens to the glyphs a dynamic FontAsset generates while you work in the Editor.
 
-When enabled, this option resizes the texture to 0 (empty) during the build process.
+* **Session Only** (default): Glyphs stay in memory until the Editor closes. The FontAsset file isn't modified when text using it changes, and builds, including AssetBundle and Addressables builds, start with an empty atlas.
+* **Persistent**: Glyphs are saved into the FontAsset file and shipped in builds.
 
-For dynamic FontAssets, it resets the glyph atlas, character table, and glyph table to their initial states. This feature helps reduce build size by minimizing the FontAsset's data footprint.
-
-To update the Clear Dynamic Data on Build option:
+To update the Dynamic Data option:
 
 1. Select the FontAsset
 2. In the FontAsset inspector, navigate to the Generation Settings section.
-3. Select **Clear Dynamic Data on Build**. 
-
-![Example image](../images/ClearDynamicDataOnBuild.png)
+3. Set **Dynamic Data** to **Session Only** or **Persistent**.

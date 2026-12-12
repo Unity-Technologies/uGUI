@@ -162,14 +162,15 @@ namespace TMPro
         private int m_missingGlyphCharacter;
 
         /// <summary>
-        /// Determines if the "Clear Dynamic Data on Build" property will be set to true or false on newly created dynamic font assets.
+        /// This setting has no effect. Use <see cref="TMP_FontAsset.dynamicDataPersistence"/> to choose whether each font asset keeps its dynamic data.
         /// </summary>
+        [Obsolete("Has no effect. Set TMP_FontAsset.dynamicDataPersistence on each font asset instead.")]
         public static bool clearDynamicDataOnBuild
         {
             get { return instance.m_ClearDynamicDataOnBuild; }
         }
 
-        [SerializeField] private bool m_ClearDynamicDataOnBuild = true;
+        [SerializeField, HideInInspector] private bool m_ClearDynamicDataOnBuild = true;
 
         /// <summary>
         /// Controls the display of warning message in the console.
