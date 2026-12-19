@@ -305,18 +305,107 @@ namespace UnityEngine.UIElements
         {
             // Empty the Event queue, look for EventModifiers.
             ProcessImguiEvents(null);
+
+            CancelPointersDroppedByInputModule();
         }
 
         private Event m_Event = new Event();
         private static EventModifiers s_Modifiers = EventModifiers.None;
+
+        // Bit per UI Toolkit pointer id that has buttons pressed through this interop
+        private static uint s_PressedPointers;
+        private static PointerEvent[] s_LastPressedPointerEvents;
+        private static int[] s_PressSourcePointerIds;
+        private static int s_LastDroppedPointersCheckFrame = -1;
 
 #if UNITY_EDITOR
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         static void ResetStaticsOnLoad()
         {
             s_Modifiers = EventModifiers.None;
+            s_PressedPointers = 0;
+            s_LastPressedPointerEvents = null;
+            s_PressSourcePointerIds = null;
+            s_LastDroppedPointersCheckFrame = -1;
         }
 #endif
+
+        static void TrackPressedPointer(PointerEvent pe, int sourcePointerId, bool isDown)
+        {
+            var pointerId = pe.pointerId;
+            if (pointerId < 0 || pointerId >= PointerId.maxPointers)
+                return;
+
+            if (pe.pressedButtons == 0)
+            {
+                s_PressedPointers &= ~(1u << pointerId);
+                s_LastPressedPointerEvents?[pointerId]?.ClearReferences();
+                return;
+            }
+
+            if (isDown || (s_PressedPointers & (1u << pointerId)) == 0)
+            {
+                s_PressSourcePointerIds ??= new int[PointerId.maxPointers];
+                s_PressSourcePointerIds[pointerId] = sourcePointerId;
+            }
+
+            s_PressedPointers |= 1u << pointerId;
+            s_LastPressedPointerEvents ??= new PointerEvent[PointerId.maxPointers];
+            (s_LastPressedPointerEvents[pointerId] ??= new PointerEvent()).CopyFrom(pe);
+        }
+
+        // Input modules can drop a pressed pointer without an up; send the cancel InputForUI would have sent
+        void CancelPointersDroppedByInputModule()
+        {
+            if (s_PressedPointers == 0 || s_LastDroppedPointersCheckFrame == Time.frameCount)
+                return;
+            s_LastDroppedPointersCheckFrame = Time.frameCount;
+
+            var inputModule = eventSystem != null ? eventSystem.currentInputModule : null;
+            if (inputModule == null)
+                return;
+
+            var deviceState = IRuntimePanel.pointerDeviceState;
+            var runtimeUtility = IRuntimePanel.uIElementsRuntimeUtility;
+            if (deviceState == null || runtimeUtility == null)
+                return;
+
+            for (var pointerId = 0; pointerId < PointerId.maxPointers; ++pointerId)
+            {
+                var bit = 1u << pointerId;
+                if ((s_PressedPointers & bit) == 0)
+                    continue;
+
+                var pressedButtons = deviceState.GetPressedButtons(pointerId);
+                if (pressedButtons != 0 && !inputModule.HasDroppedUIToolkitPointer(pointerId, s_PressSourcePointerIds[pointerId]))
+                    continue;
+
+                s_PressedPointers &= ~bit;
+                var pe = s_LastPressedPointerEvents[pointerId];
+                if (pressedButtons == 0)
+                {
+                    pe.ClearReferences();
+                    continue;
+                }
+
+                var cancelButton = -1;
+                for (var b = 0; (pressedButtons >> b) != 0; ++b)
+                {
+                    if ((pressedButtons & (1 << b)) == 0)
+                        continue;
+                    if (cancelButton < 0)
+                        cancelButton = b;
+                    deviceState.ReleaseButton(pointerId, b);
+                }
+
+                runtimeUtility.GetCapturingElement(pointerId, out var capturingPanel, out _);
+                var panel = capturingPanel ?? deviceState.GetPlayerPanelWithSoftPointerCapture(pointerId);
+                pe.SetCancel(cancelButton);
+                if (panel != null && pe.ComputeTarget(panel))
+                    panel.SendPointerCancelEvent(pe, pe.m_elementTarget, pe.m_elementUnderPointer);
+                pe.ClearReferences();
+            }
+        }
 
         // Send IMGUI events to given focus-based target, if any, or simply flush the event queue if not.
         // For uniformity of composite events (keyDown vs navigation), target should remain the same
@@ -415,6 +504,7 @@ namespace UnityEngine.UIElements
                 return false;
 
             pe.Read(this, eventData, eventType);
+            TrackPressedPointer(pe, eventData.pointerId, eventType == PointerEventType.Down);
 
             if (!pe.ComputeTarget(m_Panel))
                 return false;
@@ -583,6 +673,47 @@ namespace UnityEngine.UIElements
                 worldRay = new Ray(origin, eventData.pointerCurrentRaycast.worldPosition - origin);
                 panelComponent = eventData.pointerCurrentRaycast.panelComponent;
                 m_elementUnderPointer = eventData.pointerCurrentRaycast.m_element;
+            }
+
+            public void CopyFrom(PointerEvent other)
+            {
+                pointerId = other.pointerId;
+                pointerType = other.pointerType;
+                isPrimary = other.isPrimary;
+                button = other.button;
+                pressedButtons = other.pressedButtons;
+                clickCount = other.clickCount;
+                pressure = other.pressure;
+                tangentialPressure = other.tangentialPressure;
+                altitudeAngle = other.altitudeAngle;
+                azimuthAngle = other.azimuthAngle;
+                twist = other.twist;
+                tilt = other.tilt;
+                penStatus = other.penStatus;
+                radius = other.radius;
+                radiusVariance = other.radiusVariance;
+                modifiers = other.modifiers;
+                screenPosition = other.screenPosition;
+                screenDelta = other.screenDelta;
+                worldRay = other.worldRay;
+                panelComponent = other.panelComponent;
+                m_elementUnderPointer = other.m_elementUnderPointer;
+            }
+
+            public void ClearReferences()
+            {
+                panelComponent = null;
+                m_elementTarget = null;
+                m_elementUnderPointer = null;
+            }
+
+            public void SetCancel(int cancelButton)
+            {
+                button = cancelButton;
+                pressedButtons = 0;
+                clickCount = 1;
+                screenDelta = Vector3.zero;
+                modifiers = s_Modifiers;
             }
 
             public bool ComputeTarget(IRuntimePanel panel)

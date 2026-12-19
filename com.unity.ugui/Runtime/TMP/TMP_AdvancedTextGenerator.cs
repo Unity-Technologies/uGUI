@@ -11,6 +11,7 @@ using TextCoreFontStyles = UnityEngine.TextCore.Text.FontStyles;
 using TextCoreStyle = UnityEngine.TextCore.Text.TextStyle;
 using TextCoreStyleSheet = UnityEngine.TextCore.Text.TextStyleSheet;
 using TextCoreTextSettings = UnityEngine.TextCore.Text.TextSettings;
+using TMPTextEditingService = UnityEngine.TextCore.Text.TMPTextEditingService;
 using TextFontWeight = UnityEngine.TextCore.Text.TextFontWeight;
 using TextGenerationInfo = UnityEngine.TextCore.Text.TextGenerationInfo;
 using TextHandle = UnityEngine.TextCore.Text.TextHandle;
@@ -355,6 +356,20 @@ namespace TMPro
         // Glyph position scale from native layout units (font points) to component local units.
         float m_PositionScale;
 
+        // Length of the component-wide style wrapping the text in the buffer
+        int m_TextStyleOpeningLength;
+        int m_TextStyleClosingLength;
+
+        void PrepareTextGenerationInfo(TMP_Text textComponent)
+        {
+            if (textComponent.m_TextGenerationInfo == IntPtr.Zero)
+                textComponent.m_TextGenerationInfo = TextGenerationInfo.Create(isPermanent: true);
+
+            // Rich text editing maps positions in the text only, so native skips the style around it
+            if (textComponent.m_IsRichTextEditable)
+                TMPTextEditingService.SetRawTextBounds(textComponent.m_TextGenerationInfo, m_TextStyleOpeningLength, m_TextStyleClosingLength);
+        }
+
         internal GenerationOutcome GenerateText(bool updateTextInfo = true)
         {
             var textComponent = m_TextComponent;
@@ -373,8 +388,7 @@ namespace TMPro
                 return GenerationOutcome.EmptyText;
             }
 
-            if (textComponent.m_TextGenerationInfo == IntPtr.Zero)
-                textComponent.m_TextGenerationInfo = TextGenerationInfo.Create(isPermanent: true);
+            PrepareTextGenerationInfo(textComponent);
 
             TextCoreFontAsset.CreateHbFaceIfNeeded();
 
@@ -418,8 +432,7 @@ namespace TMPro
                 generator.m_NativeSettings.overflow = TextOverflow.Clip;
             }
 
-            if (textComponent.m_TextGenerationInfo == IntPtr.Zero)
-                textComponent.m_TextGenerationInfo = TextGenerationInfo.Create(isPermanent: true);
+            generator.PrepareTextGenerationInfo(textComponent);
 
             TextCoreFontAsset.CreateHbFaceIfNeeded();
 
@@ -510,6 +523,7 @@ namespace TMPro
             bool richText = textComponent.richText;
             m_NativeSettings.color = textComponent.color;
             m_NativeSettings.richTextEnabled = richText;
+            m_NativeSettings.textEditingMode = textComponent.m_IsRichTextEditable ? TextEditingMode.TMPRichText : TextEditingMode.PlainText;
             m_NativeSettings.emojiFallbackSupport = textComponent.emojiFallbackSupport;
             m_NativeSettings.languageDirection = textComponent.isRightToLeftText ? LanguageDirection.RTL : LanguageDirection.LTR;
 
@@ -546,6 +560,7 @@ namespace TMPro
             ref var textBuffer = ref textComponent.m_ATGTextBuffer;
             textBuffer.length = 0;
             AppendToTextBuffer(ref textBuffer, styleOpening);
+            int textStart = textBuffer.length;
 
             if (textOverride == null && textComponent.TryGetSetTextSource(out var setTextSource))
             {
@@ -560,8 +575,12 @@ namespace TMPro
                 AppendToTextBuffer(ref textBuffer, text);
             }
 
+            int textEnd = textBuffer.length;
             AppendToTextBuffer(ref textBuffer, styleClosing);
             m_NativeSettings.SetTextBuffer(textBuffer.buffer, textBuffer.length);
+
+            m_TextStyleOpeningLength = textStart;
+            m_TextStyleClosingLength = textBuffer.length - textEnd;
 
             // Load the assets referenced by <font>/<sprite> tags on the main thread before the
             // native parser resolves them.

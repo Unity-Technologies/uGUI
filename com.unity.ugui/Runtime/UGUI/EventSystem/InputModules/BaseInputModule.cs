@@ -467,6 +467,11 @@ namespace UnityEngine.EventSystems
         {
             return NavigationDeviceType.Unknown;
         }
+
+        internal virtual bool HasDroppedUIToolkitPointer(int pointerId, int sourcePointerId)
+        {
+            return false;
+        }
     }
 
     /// <summary>

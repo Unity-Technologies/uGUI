@@ -2029,6 +2029,7 @@ namespace TMPro
         // Native resources used when generation is served by the Advanced Text Generator.
         internal IntPtr m_TextGenerationInfo = IntPtr.Zero;
         internal NativeTextBuffer m_ATGTextBuffer;
+        internal bool m_IsRichTextEditable;
 
         // Synchronizes to SetText() methods
         internal bool TryGetSetTextSource(out ReadOnlySpan<uint> sourceText)

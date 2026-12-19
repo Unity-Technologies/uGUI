@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("UnityEditor.UI")]
 [assembly: InternalsVisibleTo("Unity.TextMeshPro")]
+[assembly: InternalsVisibleTo("Unity.InputSystem")]
 #if UNITY_INCLUDE_TESTS
 [assembly: InternalsVisibleTo("PlaymodeTests")]
 [assembly: InternalsVisibleTo("UnityEditor.UI.EditorTests")]

@@ -700,8 +700,10 @@ namespace TMPro
             get { return m_TextComponent; }
             set
             {
+                TMP_Text previous = m_TextComponent;
                 if (SetPropertyUtility.SetClass(ref m_TextComponent, value))
                 {
+                    OnTextComponentChanged(previous);
                     SetTextComponentWrapMode();
                 }
             }
@@ -1245,6 +1247,7 @@ namespace TMPro
             if (m_CachedInputRenderer != null)
                 m_CachedInputRenderer.SetMaterial(Graphic.defaultGraphicMaterial, Texture2D.whiteTexture);
 
+            SetRichTextEditable(m_TextComponent, true);
             if (m_TextComponent != null)
             {
                 m_TextComponent.RegisterDirtyVerticesCallback(MarkGeometryAsDirty);
@@ -1273,6 +1276,7 @@ namespace TMPro
             m_BlinkCoroutine = null;
 
             DeactivateInputField();
+            SetRichTextEditable(m_TextComponent, false);
             if (m_TextComponent != null)
             {
                 m_TextComponent.UnregisterDirtyVerticesCallback(MarkGeometryAsDirty);
@@ -1500,6 +1504,9 @@ namespace TMPro
         {
             if (isAdvancedTextEnabled)
             {
+                if (!ctrl)
+                    stringSelectPositionInternal = stringPositionInternal;
+
                 MoveAdvancedText(ctrl ? (shift ? AdvancedTextMove.SelectTextEnd : AdvancedTextMove.MoveTextEnd) : (shift ? AdvancedTextMove.SelectLineEnd : AdvancedTextMove.MoveLineEnd));
                 UpdateLabel();
                 return;
@@ -1539,6 +1546,9 @@ namespace TMPro
         {
             if (isAdvancedTextEnabled)
             {
+                if (!ctrl)
+                    stringSelectPositionInternal = stringPositionInternal;
+
                 MoveAdvancedText(ctrl ? (shift ? AdvancedTextMove.SelectTextStart : AdvancedTextMove.MoveTextStart) : (shift ? AdvancedTextMove.SelectLineStart : AdvancedTextMove.MoveLineStart));
                 UpdateLabel();
                 return;
@@ -1964,7 +1974,7 @@ namespace TMPro
 
             if (isAdvancedTextEnabled)
             {
-                stringSelectPositionInternal = GetAdvancedTextIndexFromScreenPosition(eventData.position, eventData.pressEventCamera);
+                stringSelectPositionInternal = GetAdvancedTextRawIndexFromScreenPosition(eventData.position, eventData.pressEventCamera);
                 caretSelectPositionInternal = GetCaretPositionFromStringIndex(stringSelectPositionInternal);
                 MarkGeometryAsDirty();
 
@@ -2106,18 +2116,18 @@ namespace TMPro
 
             if ((hadFocusBefore || !m_OnFocusSelectAll) && isAdvancedTextEnabled)
             {
-                int advancedTextIndex = GetAdvancedTextIndexFromScreenPosition(eventData.position, eventData.pressEventCamera);
+                int advancedRawIndex = GetAdvancedTextRawIndexFromScreenPosition(eventData.position, eventData.pressEventCamera);
                 if (shift)
-                    stringSelectPositionInternal = advancedTextIndex;
+                    stringSelectPositionInternal = advancedRawIndex;
                 else
-                    stringPositionInternal = stringSelectPositionInternal = advancedTextIndex;
+                    stringPositionInternal = stringSelectPositionInternal = advancedRawIndex;
 
                 if (isDoubleClick)
                     MoveAdvancedText(AdvancedTextMove.SelectCurrentWord);
                 else
                 {
-                    caretPositionInternal = stringPositionInternal;
-                    caretSelectPositionInternal = stringSelectPositionInternal;
+                    caretPositionInternal = GetCaretPositionFromStringIndex(stringPositionInternal);
+                    caretSelectPositionInternal = GetCaretPositionFromStringIndex(stringSelectPositionInternal);
                 }
 
                 m_isSelectAll = false;
@@ -2624,12 +2634,6 @@ namespace TMPro
 
         private void MoveRight(bool shift, bool ctrl)
         {
-            if (isAdvancedTextEnabled)
-            {
-                MoveAdvancedText(ctrl ? (shift ? AdvancedTextMove.SelectWordRight : AdvancedTextMove.MoveWordRight) : (shift ? AdvancedTextMove.SelectRight : AdvancedTextMove.MoveRight));
-                return;
-            }
-
             if (hasSelection && !shift)
             {
                 // By convention, if we have a selection and move right without holding shift,
@@ -2640,6 +2644,12 @@ namespace TMPro
                 #if TMP_DEBUG_MODE
                     Debug.Log("Caret Position: " + caretPositionInternal + " Selection Position: " + caretSelectPositionInternal + "  String Position: " + stringPositionInternal + " String Select Position: " + stringSelectPositionInternal);
                 #endif
+                return;
+            }
+
+            if (isAdvancedTextEnabled)
+            {
+                MoveAdvancedText(ctrl ? (shift ? AdvancedTextMove.SelectWordRight : AdvancedTextMove.MoveWordRight) : (shift ? AdvancedTextMove.SelectRight : AdvancedTextMove.MoveRight));
                 return;
             }
 
@@ -2707,12 +2717,6 @@ namespace TMPro
 
         private void MoveLeft(bool shift, bool ctrl)
         {
-            if (isAdvancedTextEnabled)
-            {
-                MoveAdvancedText(ctrl ? (shift ? AdvancedTextMove.SelectWordLeft : AdvancedTextMove.MoveWordLeft) : (shift ? AdvancedTextMove.SelectLeft : AdvancedTextMove.MoveLeft));
-                return;
-            }
-
             if (hasSelection && !shift)
             {
                 // By convention, if we have a selection and move left without holding shift,
@@ -2723,6 +2727,12 @@ namespace TMPro
                 #if TMP_DEBUG_MODE
                     Debug.Log("Caret Position: " + caretPositionInternal + " Selection Position: " + caretSelectPositionInternal + "  String Position: " + stringPositionInternal + " String Select Position: " + stringSelectPositionInternal);
                 #endif
+                return;
+            }
+
+            if (isAdvancedTextEnabled)
+            {
+                MoveAdvancedText(ctrl ? (shift ? AdvancedTextMove.SelectWordLeft : AdvancedTextMove.MoveWordLeft) : (shift ? AdvancedTextMove.SelectLeft : AdvancedTextMove.MoveLeft));
                 return;
             }
 
@@ -3017,7 +3027,13 @@ namespace TMPro
         {
             if (isAdvancedTextEnabled)
             {
-                MoveAdvancedText(multiLine ? (shift ? AdvancedTextMove.SelectDown : AdvancedTextMove.MoveDown) : (shift ? AdvancedTextMove.SelectTextEnd : AdvancedTextMove.MoveTextEnd));
+                if (hasSelection && !shift)
+                    stringPositionInternal = stringSelectPositionInternal = Mathf.Max(stringPositionInternal, stringSelectPositionInternal);
+
+                if (multiLine)
+                    MoveAdvancedText(shift ? AdvancedTextMove.SelectDown : AdvancedTextMove.MoveDown);
+                else
+                    SetAdvancedTextStringSelectPosition(text.Length, shift);
                 return;
             }
 
@@ -3056,7 +3072,13 @@ namespace TMPro
         {
             if (isAdvancedTextEnabled)
             {
-                MoveAdvancedText(multiLine ? (shift ? AdvancedTextMove.SelectUp : AdvancedTextMove.MoveUp) : (shift ? AdvancedTextMove.SelectTextStart : AdvancedTextMove.MoveTextStart));
+                if (hasSelection && !shift)
+                    stringPositionInternal = stringSelectPositionInternal = Mathf.Min(stringPositionInternal, stringSelectPositionInternal);
+
+                if (multiLine)
+                    MoveAdvancedText(shift ? AdvancedTextMove.SelectUp : AdvancedTextMove.MoveUp);
+                else
+                    SetAdvancedTextStringSelectPosition(GetAdvancedTextRawIndex(0), shift);
                 return;
             }
 
@@ -3095,7 +3117,13 @@ namespace TMPro
         {
             if (isAdvancedTextEnabled)
             {
-                MoveAdvancedTextPage(true, shift);
+                if (hasSelection && !shift)
+                    stringPositionInternal = stringSelectPositionInternal = Mathf.Min(stringPositionInternal, stringSelectPositionInternal);
+
+                if (multiLine)
+                    MoveAdvancedTextPage(true, shift);
+                else
+                    SetAdvancedTextStringSelectPosition(GetAdvancedTextRawIndex(0), shift);
                 return;
             }
 
@@ -3154,7 +3182,13 @@ namespace TMPro
         {
             if (isAdvancedTextEnabled)
             {
-                MoveAdvancedTextPage(false, shift);
+                if (hasSelection && !shift)
+                    stringPositionInternal = stringSelectPositionInternal = Mathf.Max(stringPositionInternal, stringSelectPositionInternal);
+
+                if (multiLine)
+                    MoveAdvancedTextPage(false, shift);
+                else
+                    SetAdvancedTextStringSelectPosition(text.Length, shift);
                 return;
             }
 
@@ -3275,7 +3309,7 @@ namespace TMPro
             if (m_ReadOnly)
                 return;
 
-            if (!hasSelection && isAdvancedTextEnabled)
+            if (isAdvancedTextEnabled)
             {
                 EditAdvancedText(AdvancedTextEdit.Delete);
                 return;
@@ -3366,7 +3400,7 @@ namespace TMPro
             if (m_ReadOnly)
                 return;
 
-            if (!hasSelection && isAdvancedTextEnabled)
+            if (isAdvancedTextEnabled)
             {
                 EditAdvancedText(AdvancedTextEdit.Backspace);
                 return;
@@ -3586,7 +3620,13 @@ namespace TMPro
 
                 m_HasTextBeenRemoved = true;
 
-                if (m_isRichTextEditingAllowed || m_isSelectAll || isAdvancedTextEnabled)
+                if (isAdvancedTextEnabled)
+                {
+                    GetAdvancedTextSelectionRemovalRange(out int removeStart, out int removeEnd);
+                    validateText = text.Remove(removeStart, removeEnd - removeStart);
+                    insertionPosition = removeStart;
+                }
+                else if (m_isRichTextEditingAllowed || m_isSelectAll)
                 {
                     // Handling of Delete when Rich Text is allowed.
                     if (m_StringPosition < m_StringSelectPosition)
@@ -3766,6 +3806,7 @@ namespace TMPro
             {
                 // Prevent callback from the text component as we assign new text. This is to prevent a recursive call.
                 m_PreventCallback = true;
+                m_IsAdvancedTextLabelDirty = false;
 
                 string fullText;
                 if (compositionLength > 0 && m_ReadOnly == false)
@@ -3978,7 +4019,7 @@ namespace TMPro
         private int GetCaretPositionFromStringIndex(int stringIndex)
         {
             if (isAdvancedTextEnabled)
-                return MapAdvancedTextIndex(stringIndex);
+                return GetAdvancedTextLogicalIndex(stringIndex);
 
             int count = m_TextComponent.textInfo.characterCount;
 
@@ -3999,7 +4040,7 @@ namespace TMPro
         private int GetMinCaretPositionFromStringIndex(int stringIndex)
         {
             if (isAdvancedTextEnabled)
-                return MapAdvancedTextIndex(stringIndex);
+                return GetAdvancedTextLogicalIndex(stringIndex);
 
             int count = m_TextComponent.textInfo.characterCount;
 
@@ -4020,7 +4061,7 @@ namespace TMPro
         private int GetMaxCaretPositionFromStringIndex(int stringIndex)
         {
             if (isAdvancedTextEnabled)
-                return MapAdvancedTextIndex(stringIndex);
+                return GetAdvancedTextLogicalIndex(stringIndex);
 
             int count = m_TextComponent.textInfo.characterCount;
 
@@ -4036,7 +4077,7 @@ namespace TMPro
         private int GetStringIndexFromCaretPosition(int caretPosition)
         {
             if (isAdvancedTextEnabled)
-                return MapAdvancedTextIndex(caretPosition);
+                return GetAdvancedTextRawIndex(caretPosition);
 
             // Clamp values between 0 and character count.
             ClampCaretPos(ref caretPosition);
@@ -4252,7 +4293,7 @@ namespace TMPro
             if (isAdvancedTextEnabled)
             {
                 GetAdvancedTextCaretLocalLine(charIndex, out startPosition, out height);
-                currentCharacter.isVisible = IsAdvancedTextCaretAfterVisibleCharacter(charIndex);
+                currentCharacter.isVisible = UnityEngine.TextCore.Text.TextSelectionService.IsCaretAfterVisibleCharacter(GetAdvancedTextLayout(), charIndex);
                 return true;
             }
 
