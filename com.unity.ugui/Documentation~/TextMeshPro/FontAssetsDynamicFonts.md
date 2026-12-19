@@ -4,7 +4,7 @@ Normally when you generate a font Asset using the Font Asset Creator, you choose
 
 Dynamic font assets work the other way around. Instead of baking characters into an atlas in advance, you start with an empty atlas to which characters are added automatically as you use them.
 
-This makes dynamic fonts assets more flexible, but that flexibility comes at a cost.
+This makes dynamic font assets more flexible, but that flexibility comes at a cost.
 
 * Dynamic fonts require more computational resources than static fonts.
 
@@ -36,7 +36,7 @@ To make an existing font Asset dynamic:
 
 You reset TextMesh Pro dynamic font assets, the same way you reset other components: by choosing **Reset** from the gear icon menu or context menu in the Inspector.
 
-[IMAGE]
+![Inspector window for a font asset with the More menu open and the Reset option highlighted.](../images/ResetMenuItem.png)
 
 However, instead of resetting all of the Asset's properties to their default values, the command affects only:
 
@@ -54,3 +54,8 @@ If the Asset is currently unused, TextMesh Pro resizes the atlas texture to 0 x 
 ## Reduce build size with font subsetting
 
 The source font of a dynamic font asset is included in builds in full, even if your project uses only a few of its characters. To include only the characters your project needs, subset the source font in the font asset's Inspector window. For more information, refer to [Optimize font files with font subsetting](FontAssetsSubsetting.md).
+
+## Additional resources
+- [Font assets](FontAssets.md)
+- [Font Asset Creator](FontAssetsCreator.md)
+- [Optimize font files with font subsetting](FontAssetsSubsetting.md)

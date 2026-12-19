@@ -218,7 +218,7 @@ namespace UnityEngine.UI
                     float baseSize = Mathf.Lerp(min, preferred, minMaxLerp);
                     // A child whose minimum is above its maximum can grow to its minimum. Its preferred size can
                     // be below its minimum, as LayoutUtility clamps an explicit preferred size to the maximum.
-                    childSizes.Add(new ChildSize { baseSize = baseSize, maxSize = Mathf.Max(max, min, baseSize), flexible = flexible, scale = scaleFactor });
+                    childSizes.Add(new ChildSize { baseSize = baseSize, maxSize = Mathf.Max(Mathf.Max(max, min), baseSize), flexible = flexible, scale = scaleFactor });
                     contentSize += baseSize * scaleFactor + spacing;
                 }
                 if (rectChildren.Count > 0)
