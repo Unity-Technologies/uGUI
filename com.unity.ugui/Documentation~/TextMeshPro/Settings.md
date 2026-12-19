@@ -8,7 +8,7 @@ The settings appear under the following groups:
 
 | **Group** | **Description** |
 |:--|:--|
-| **[Advanced Text Generator (Experimental)](#advanced-text-generator-experimental)** | Make every TextMesh Pro component use the Advanced Text Generator. |
+| **[Advanced Text Generator (Experimental)](#advanced-text-generator-experimental)** | Make every TextMesh Pro text component use the Advanced Text Generator. |
 | **[Default Font Asset](#default-font-asset)** | Set the default font for text objects. |
 | **[Fallback Font Assets](#fallback-font-assets)** | Choose font assets to search when TextMesh Pro can’t find a character in a text object’s main font asset. |
 | **[Fallback Material Settings](#fallback-material-settings)** | Set style options for characters retrieved from fallback fonts. |
@@ -26,7 +26,7 @@ The settings appear under the following groups:
 
 | **Property** | **Description** |
 |:--|:--|
-|**Use Advanced Text**|Enable this setting to make every TextMesh Pro component in the project use the Advanced Text Generator. Components can't opt out while this setting is on, and their own **Advanced Text Generator** option is unavailable.<br/><br/>This feature is experimental.|
+|**Use Advanced Text**|Enable this setting to make every TextMesh Pro text component in the project use the Advanced Text Generator. While this setting is enabled, each text component's own **Advanced Text Generator (Experimental)** option is grayed out.<br/><br/>This feature is experimental. For more information, refer to [Advanced Text Generator](AdvancedTextGenerator.md).|
 
 ## Default Font Asset
 

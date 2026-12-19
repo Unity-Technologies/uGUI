@@ -328,9 +328,7 @@ namespace UnityEngine.UI
                 foreach (MaskableGraphic maskableTarget in m_MaskableTargets)
                 {
                     maskableTarget.SetClipRect(clipRect, validRect);
-
-                    if (maskableTarget.canvasRenderer.hasMoved)
-                        maskableTarget.Cull(clipRect, validRect);
+                    maskableTarget.Cull(clipRect, validRect);
                 }
             }
             else
