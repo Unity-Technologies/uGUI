@@ -71,6 +71,7 @@ namespace UnityEditor.UI
 
             m_ShowColorTint.valueChanged.AddListener(Repaint);
             m_ShowSpriteTrasition.valueChanged.AddListener(Repaint);
+            m_ShowAnimTransition.valueChanged.AddListener(Repaint);
 
             s_Editors.Add(this);
             RegisterStaticOnSceneGUI();
@@ -82,6 +83,7 @@ namespace UnityEditor.UI
         {
             m_ShowColorTint.valueChanged.RemoveListener(Repaint);
             m_ShowSpriteTrasition.valueChanged.RemoveListener(Repaint);
+            m_ShowAnimTransition.valueChanged.RemoveListener(Repaint);
 
             s_Editors.Remove(this);
             RegisterStaticOnSceneGUI();
@@ -310,7 +312,7 @@ namespace UnityEditor.UI
         {
             var defaultName = target.gameObject.name;
             var message = string.Format("Create a new animator for the game object '{0}':", defaultName);
-            return s_SaveFileDialogCallback("New Animation Contoller", defaultName, "controller", message);
+            return s_SaveFileDialogCallback(L10n.Tr("New Animation Controller", null), defaultName, "controller", message);
         }
 
         private static AnimationClip GenerateTriggerableTransition(string name, Animations.AnimatorController controller)

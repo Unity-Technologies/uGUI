@@ -6,8 +6,9 @@ using UnityEngine.UI;
 namespace TMPro
 {
     // Caret, selection and editing served by the native text selection and editing services when the
-    // text component uses the Advanced Text Generator. Layout queries use positions in the laid out text,
-    // which only match the raw string when there is no markup, escape sequence, preprocessing or composition.
+    // text component uses the Advanced Text Generator. String positions are positions in the text, caret
+    // positions are positions in the laid out text, and native maps between them through the rich text tags.
+    // Escape sequences, text preprocessors and composition are not mapped.
     public partial class TMP_InputField
     {
         enum AdvancedTextMove
@@ -46,28 +47,28 @@ namespace TMPro
         {
             switch (move)
             {
-                case AdvancedTextMove.MoveLeft: return TextSelectionService.MoveLeft(textGenerationInfo);
-                case AdvancedTextMove.MoveRight: return TextSelectionService.MoveRight(textGenerationInfo);
-                case AdvancedTextMove.SelectLeft: return TextSelectionService.SelectLeft(textGenerationInfo);
-                case AdvancedTextMove.SelectRight: return TextSelectionService.SelectRight(textGenerationInfo);
-                case AdvancedTextMove.MoveWordLeft: return TextSelectionService.MoveWordLeft(textGenerationInfo);
-                case AdvancedTextMove.MoveWordRight: return TextSelectionService.MoveWordRight(textGenerationInfo);
-                case AdvancedTextMove.SelectWordLeft: return TextSelectionService.SelectWordLeft(textGenerationInfo);
-                case AdvancedTextMove.SelectWordRight: return TextSelectionService.SelectWordRight(textGenerationInfo);
-                case AdvancedTextMove.MoveUp: return TextSelectionService.MoveUp(textGenerationInfo);
-                case AdvancedTextMove.MoveDown: return TextSelectionService.MoveDown(textGenerationInfo);
-                case AdvancedTextMove.SelectUp: return TextSelectionService.SelectUp(textGenerationInfo);
-                case AdvancedTextMove.SelectDown: return TextSelectionService.SelectDown(textGenerationInfo);
-                case AdvancedTextMove.MoveTextStart: return TextSelectionService.MoveTextStart(textGenerationInfo);
-                case AdvancedTextMove.MoveTextEnd: return TextSelectionService.MoveTextEnd(textGenerationInfo);
-                case AdvancedTextMove.SelectTextStart: return TextSelectionService.SelectTextStart(textGenerationInfo);
-                case AdvancedTextMove.SelectTextEnd: return TextSelectionService.SelectTextEnd(textGenerationInfo);
-                case AdvancedTextMove.MoveLineStart: return TextSelectionService.MoveGraphicalLineStart(textGenerationInfo);
-                case AdvancedTextMove.MoveLineEnd: return TextSelectionService.MoveGraphicalLineEnd(textGenerationInfo);
-                case AdvancedTextMove.SelectLineStart: return TextSelectionService.SelectGraphicalLineStart(textGenerationInfo);
-                case AdvancedTextMove.SelectLineEnd: return TextSelectionService.SelectGraphicalLineEnd(textGenerationInfo);
-                case AdvancedTextMove.SelectCurrentWord: return TextSelectionService.SelectCurrentWord(textGenerationInfo);
-                case AdvancedTextMove.SelectAll: return TextSelectionService.SelectAll(textGenerationInfo);
+                case AdvancedTextMove.MoveLeft: return TMPTextSelectionService.MoveLeft(textGenerationInfo);
+                case AdvancedTextMove.MoveRight: return TMPTextSelectionService.MoveRight(textGenerationInfo);
+                case AdvancedTextMove.SelectLeft: return TMPTextSelectionService.SelectLeft(textGenerationInfo);
+                case AdvancedTextMove.SelectRight: return TMPTextSelectionService.SelectRight(textGenerationInfo);
+                case AdvancedTextMove.MoveWordLeft: return TMPTextSelectionService.MoveWordLeft(textGenerationInfo);
+                case AdvancedTextMove.MoveWordRight: return TMPTextSelectionService.MoveWordRight(textGenerationInfo);
+                case AdvancedTextMove.SelectWordLeft: return TMPTextSelectionService.SelectWordLeft(textGenerationInfo);
+                case AdvancedTextMove.SelectWordRight: return TMPTextSelectionService.SelectWordRight(textGenerationInfo);
+                case AdvancedTextMove.MoveUp: return TMPTextSelectionService.MoveUp(textGenerationInfo);
+                case AdvancedTextMove.MoveDown: return TMPTextSelectionService.MoveDown(textGenerationInfo);
+                case AdvancedTextMove.SelectUp: return TMPTextSelectionService.SelectUp(textGenerationInfo);
+                case AdvancedTextMove.SelectDown: return TMPTextSelectionService.SelectDown(textGenerationInfo);
+                case AdvancedTextMove.MoveTextStart: return TMPTextSelectionService.MoveTextStart(textGenerationInfo);
+                case AdvancedTextMove.MoveTextEnd: return TMPTextSelectionService.MoveTextEnd(textGenerationInfo);
+                case AdvancedTextMove.SelectTextStart: return TMPTextSelectionService.SelectTextStart(textGenerationInfo);
+                case AdvancedTextMove.SelectTextEnd: return TMPTextSelectionService.SelectTextEnd(textGenerationInfo);
+                case AdvancedTextMove.MoveLineStart: return TMPTextSelectionService.MoveGraphicalLineStart(textGenerationInfo);
+                case AdvancedTextMove.MoveLineEnd: return TMPTextSelectionService.MoveGraphicalLineEnd(textGenerationInfo);
+                case AdvancedTextMove.SelectLineStart: return TMPTextSelectionService.SelectGraphicalLineStart(textGenerationInfo);
+                case AdvancedTextMove.SelectLineEnd: return TMPTextSelectionService.SelectGraphicalLineEnd(textGenerationInfo);
+                case AdvancedTextMove.SelectCurrentWord: return TMPTextSelectionService.SelectCurrentWord(textGenerationInfo);
+                case AdvancedTextMove.SelectAll: return TMPTextSelectionService.SelectAll(textGenerationInfo);
                 default: throw new ArgumentOutOfRangeException(nameof(move));
             }
         }
@@ -76,13 +77,29 @@ namespace TMPro
         {
             switch (edit)
             {
-                case AdvancedTextEdit.Backspace: return TextEditingService.Backspace(textGenerationInfo);
-                case AdvancedTextEdit.Delete: return TextEditingService.Delete(textGenerationInfo);
+                case AdvancedTextEdit.Backspace: return TMPTextEditingService.Backspace(textGenerationInfo);
+                case AdvancedTextEdit.Delete: return TMPTextEditingService.Delete(textGenerationInfo);
                 default: throw new ArgumentOutOfRangeException(nameof(edit));
             }
         }
 
+        bool m_IsAdvancedTextLabelDirty;
+
         bool isAdvancedTextEnabled => m_TextComponent != null && m_TextComponent.isAdvancedTextEnabled;
+
+        // The mode is part of the shaping hash, so it is set before the first layout of the text component
+        static void SetRichTextEditable(TMP_Text textComponent, bool editable)
+        {
+            if (textComponent != null)
+                textComponent.m_IsRichTextEditable = editable;
+        }
+
+        void OnTextComponentChanged(TMP_Text previous)
+        {
+            SetRichTextEditable(previous, false);
+            if (isActiveAndEnabled)
+                SetRichTextEditable(m_TextComponent, true);
+        }
 
         // A measure can leave the shared layout with other constraints, so it is always generated first.
         // Native skips the work when nothing changed.
@@ -95,24 +112,36 @@ namespace TMPro
             return m_TextComponent.m_TextGenerationInfo;
         }
 
-        void SyncSelectionToAdvancedText(IntPtr textGenerationInfo)
+        IntPtr GetAdvancedTextEditingLayout()
         {
+            UpdateAdvancedTextLabelIfDirty();
+            IntPtr textGenerationInfo = GetAdvancedTextLayout();
             TextEditingService.SetText(textGenerationInfo, text);
-
-            TextSelectionService.SetCursorIndex(textGenerationInfo, m_StringSelectPosition);
-            TextSelectionService.SetSelectIndex(textGenerationInfo, m_StringPosition);
+            return textGenerationInfo;
         }
 
-        void SyncSelectionFromAdvancedText(IntPtr textGenerationInfo)
+        int GetAdvancedTextLogicalIndex(int rawIndex)
         {
-            stringSelectPositionInternal = caretSelectPositionInternal = TextSelectionService.GetCursorIndex(textGenerationInfo);
-            stringPositionInternal = caretPositionInternal = TextSelectionService.GetSelectIndex(textGenerationInfo);
+            return TMPTextSelectionService.GetLogicalIndexFromRawIndex(GetAdvancedTextEditingLayout(), rawIndex);
+        }
+
+        int GetAdvancedTextRawIndex(int logicalIndex)
+        {
+            return TMPTextSelectionService.GetRawIndexFromLogicalIndex(GetAdvancedTextEditingLayout(), logicalIndex);
+        }
+
+        void UpdateAdvancedTextLabelIfDirty()
+        {
+            if (m_IsAdvancedTextLabelDirty)
+                UpdateLabel();
         }
 
         IntPtr BeginAdvancedTextEdit()
         {
-            IntPtr textGenerationInfo = GetAdvancedTextLayout();
-            SyncSelectionToAdvancedText(textGenerationInfo);
+            IntPtr textGenerationInfo = GetAdvancedTextEditingLayout();
+            TextSelectionService.SetCursorIndex(textGenerationInfo, m_StringSelectPosition);
+            TextSelectionService.SetSelectIndex(textGenerationInfo, m_StringPosition);
+            TMPTextEditingService.SetIsSelectAll(textGenerationInfo, m_isSelectAll);
             return textGenerationInfo;
         }
 
@@ -122,20 +151,45 @@ namespace TMPro
             if (textChanged)
                 m_Text = TextEditingService.GetText(textGenerationInfo);
 
-            SyncSelectionFromAdvancedText(textGenerationInfo);
+            stringSelectPositionInternal = TextSelectionService.GetCursorIndex(textGenerationInfo);
+            stringPositionInternal = TextSelectionService.GetSelectIndex(textGenerationInfo);
+            m_IsCaretPositionDirty = true;
             return textChanged;
+        }
+
+        void EndAdvancedTextMove(IntPtr textGenerationInfo)
+        {
+            stringSelectPositionInternal = TextSelectionService.GetCursorIndex(textGenerationInfo);
+            stringPositionInternal = TextSelectionService.GetSelectIndex(textGenerationInfo);
+            caretSelectPositionInternal = TMPTextSelectionService.GetLogicalIndexFromRawIndex(textGenerationInfo, m_StringSelectPosition);
+            caretPositionInternal = TMPTextSelectionService.GetLogicalIndexFromRawIndex(textGenerationInfo, m_StringPosition);
+        }
+
+        void SetAdvancedTextStringSelectPosition(int rawIndex, bool shift)
+        {
+            stringSelectPositionInternal = rawIndex;
+            if (!shift)
+                stringPositionInternal = rawIndex;
+            caretSelectPositionInternal = GetCaretPositionFromStringIndex(stringSelectPositionInternal);
+            caretPositionInternal = GetCaretPositionFromStringIndex(stringPositionInternal);
         }
 
         void MoveAdvancedText(AdvancedTextMove move)
         {
             IntPtr textGenerationInfo = BeginAdvancedTextEdit();
-            EndAdvancedTextEdit(textGenerationInfo, RunAdvancedTextMove(move, textGenerationInfo));
+            RunAdvancedTextMove(move, textGenerationInfo);
+            EndAdvancedTextMove(textGenerationInfo);
         }
 
         void EditAdvancedText(AdvancedTextEdit edit)
         {
+            bool hadSelection = m_StringPosition != m_StringSelectPosition;
             IntPtr textGenerationInfo = BeginAdvancedTextEdit();
-            if (EndAdvancedTextEdit(textGenerationInfo, RunAdvancedTextEdit(edit, textGenerationInfo)))
+            bool textChanged = EndAdvancedTextEdit(textGenerationInfo, RunAdvancedTextEdit(edit, textGenerationInfo));
+            if (hadSelection)
+                m_isSelectAll = false;
+
+            if (textChanged)
             {
                 m_HasTextBeenRemoved = true;
                 UpdateTouchKeyboardFromEditChanges();
@@ -143,10 +197,15 @@ namespace TMPro
             }
         }
 
+        void GetAdvancedTextSelectionRemovalRange(out int start, out int end)
+        {
+            TMPTextEditingService.GetSelectionRemovalRange(BeginAdvancedTextEdit(), out start, out end);
+        }
+
         void DeleteAdvancedTextSelection()
         {
             IntPtr textGenerationInfo = BeginAdvancedTextEdit();
-            EndAdvancedTextEdit(textGenerationInfo, TextEditingService.DeleteSelection(textGenerationInfo));
+            EndAdvancedTextEdit(textGenerationInfo, TMPTextEditingService.DeleteSelection(textGenerationInfo));
             m_isSelectAll = false;
         }
 
@@ -155,11 +214,13 @@ namespace TMPro
             ReadOnlySpan<char> insert = stackalloc char[] { c };
 
             IntPtr textGenerationInfo = BeginAdvancedTextEdit();
-            int selectionLength = Mathf.Abs(m_StringSelectPosition - m_StringPosition);
-            bool fits = characterLimit <= 0 || text.Length - selectionLength + insert.Length <= characterLimit;
-            int flags = fits ? TextEditingService.ReplaceSelection(textGenerationInfo, insert) : TextEditingService.DeleteSelection(textGenerationInfo);
-            if (EndAdvancedTextEdit(textGenerationInfo, flags))
+            bool textChanged = EndAdvancedTextEdit(textGenerationInfo, TMPTextEditingService.DeleteSelection(textGenerationInfo));
+            if (characterLimit <= 0 || text.Length < characterLimit)
+                textChanged |= EndAdvancedTextEdit(textGenerationInfo, TMPTextEditingService.ReplaceSelection(textGenerationInfo, insert));
+
+            if (textChanged)
             {
+                m_IsAdvancedTextLabelDirty = true;
                 m_isSelectAll = false;
                 UpdateTouchKeyboardFromEditChanges();
                 SendOnValueChanged();
@@ -171,10 +232,21 @@ namespace TMPro
             IntPtr textGenerationInfo = BeginAdvancedTextEdit();
             float viewportHeight = m_TextViewport != null ? m_TextViewport.rect.height : m_TextComponent.rectTransform.rect.height;
             float pageHeight = viewportHeight / TMP_AdvancedTextGenerator.GetPositionScale(m_TextComponent);
-            int flags = up
-                ? (shift ? TextSelectionService.SelectPageUp(textGenerationInfo, pageHeight) : TextSelectionService.MovePageUp(textGenerationInfo, pageHeight))
-                : (shift ? TextSelectionService.SelectPageDown(textGenerationInfo, pageHeight) : TextSelectionService.MovePageDown(textGenerationInfo, pageHeight));
-            EndAdvancedTextEdit(textGenerationInfo, flags);
+            if (up)
+            {
+                if (shift)
+                    TMPTextSelectionService.SelectPageUp(textGenerationInfo, pageHeight);
+                else
+                    TMPTextSelectionService.MovePageUp(textGenerationInfo, pageHeight);
+            }
+            else
+            {
+                if (shift)
+                    TMPTextSelectionService.SelectPageDown(textGenerationInfo, pageHeight);
+                else
+                    TMPTextSelectionService.MovePageDown(textGenerationInfo, pageHeight);
+            }
+            EndAdvancedTextMove(textGenerationInfo);
         }
 
         // Returns textLength when the laid out text fits in the line limit.
@@ -184,7 +256,7 @@ namespace TMPro
             if (TextGenerationInfo.GetLineCount(textGenerationInfo) <= m_LineLimit)
                 return textLength;
 
-            return TextGenerationInfo.GetLineStartIndex(textGenerationInfo, m_LineLimit);
+            return GetAdvancedTextRawIndex(TextGenerationInfo.GetLineStartIndex(textGenerationInfo, m_LineLimit));
         }
 
         int GetAdvancedTextLineCount()
@@ -211,18 +283,6 @@ namespace TMPro
             end = endPosition.x;
         }
 
-        // ATG caret positions are positions in the raw string.
-        int MapAdvancedTextIndex(int index)
-        {
-            return Mathf.Clamp(index, 0, text.Length);
-        }
-
-        bool IsAdvancedTextCaretAfterVisibleCharacter(int logicalIndex)
-        {
-            string displayedText = m_TextComponent.text;
-            return logicalIndex <= 0 || logicalIndex > displayedText.Length || !char.IsWhiteSpace(displayedText[logicalIndex - 1]);
-        }
-
         void GetAdvancedTextCaretLocalLine(int logicalIndex, out Vector2 startPosition, out float height)
         {
             IntPtr textGenerationInfo = GetAdvancedTextLayout();
@@ -237,15 +297,17 @@ namespace TMPro
 
         void GenerateAdvancedTextHighlight(VertexHelper vbo)
         {
-            IntPtr textGenerationInfo = GetAdvancedTextLayout();
+            IntPtr textGenerationInfo = GetAdvancedTextEditingLayout();
 
-            int anchor = stringPositionInternal;
-            int focus = stringSelectPositionInternal;
+            int stringAnchor = stringPositionInternal;
+            int stringFocus = stringSelectPositionInternal;
+            if (m_SoftKeyboard != null && compositionLength == 0)
+                m_SoftKeyboard.selection = new RangeInt(Mathf.Min(stringAnchor, stringFocus), Mathf.Abs(stringFocus - stringAnchor));
+
+            int anchor = TMPTextSelectionService.GetLogicalIndexFromRawIndex(textGenerationInfo, stringAnchor);
+            int focus = TMPTextSelectionService.GetLogicalIndexFromRawIndex(textGenerationInfo, stringFocus);
             m_CaretPosition = anchor;
             m_CaretSelectPosition = focus;
-
-            if (m_SoftKeyboard != null && compositionLength == 0)
-                m_SoftKeyboard.selection = new RangeInt(Mathf.Min(anchor, focus), Mathf.Abs(focus - anchor));
 
             GetAdvancedTextCaretLocalLine(focus, out Vector2 caretPosition, out float caretHeight);
             AdjustRectTransformRelativeToViewport(caretPosition, caretHeight, true);
@@ -276,14 +338,14 @@ namespace TMPro
             }
         }
 
-        int GetAdvancedTextIndexFromScreenPosition(Vector2 screenPosition, Camera eventCamera)
+        int GetAdvancedTextRawIndexFromScreenPosition(Vector2 screenPosition, Camera eventCamera)
         {
-            IntPtr textGenerationInfo = GetAdvancedTextLayout();
+            IntPtr textGenerationInfo = GetAdvancedTextEditingLayout();
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(m_TextComponent.rectTransform, screenPosition, eventCamera, out Vector2 localPosition))
                 return stringSelectPositionInternal;
 
             Vector2 nativePosition = TMP_AdvancedTextGenerator.LocalToNativePosition(m_TextComponent, localPosition);
-            return Mathf.Clamp(TextSelectionService.GetCursorLogicalIndexFromPosition(textGenerationInfo, nativePosition), 0, text.Length);
+            return TMPTextSelectionService.GetCursorRawIndexFromPosition(textGenerationInfo, nativePosition);
         }
     }
 }
