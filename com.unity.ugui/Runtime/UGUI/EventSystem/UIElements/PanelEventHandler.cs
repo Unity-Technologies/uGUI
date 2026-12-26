@@ -669,10 +669,14 @@ namespace UnityEngine.UIElements
                 // Can be null if runtime panels have not been created or UI Toolkit is stripped; default to 0 (no buttons pressed)
                 pressedButtons = IRuntimePanel.pointerDeviceState?.GetPressedButtons(pointerId) ?? 0;
 
-                var origin = eventData.pointerCurrentRaycast.origin;
-                worldRay = new Ray(origin, eventData.pointerCurrentRaycast.worldPosition - origin);
-                panelComponent = eventData.pointerCurrentRaycast.panelComponent;
-                m_elementUnderPointer = eventData.pointerCurrentRaycast.m_element;
+                var raycast = eventData.pointerCurrentRaycast;
+                // Raycasters other than WorldDocumentRaycaster leave the direction unset
+                var direction = raycast.m_WorldRayDirection != Vector3.zero
+                    ? raycast.m_WorldRayDirection
+                    : raycast.worldPosition - raycast.origin;
+                worldRay = new Ray(raycast.origin, direction);
+                panelComponent = raycast.panelComponent;
+                m_elementUnderPointer = raycast.m_element;
             }
 
             public void CopyFrom(PointerEvent other)
@@ -739,7 +743,7 @@ namespace UnityEngine.UIElements
                         return false;
 
                     m_elementTarget = capturingElement ?? m_elementUnderPointer ?? panelComponent.GetRoot();
-                    panelPosition = panelComponent.GetPanelPosition(m_elementTarget , worldRay);
+                    panelPosition = panelComponent.GetPanelPosition(m_elementTarget, worldRay, pointerId);
                 }
 
                 localPosition = position = panelPosition;

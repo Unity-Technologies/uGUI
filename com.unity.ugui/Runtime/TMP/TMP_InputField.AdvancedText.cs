@@ -90,8 +90,11 @@ namespace TMPro
         // The mode is part of the shaping hash, so it is set before the first layout of the text component
         static void SetRichTextEditable(TMP_Text textComponent, bool editable)
         {
-            if (textComponent != null)
-                textComponent.m_IsRichTextEditable = editable;
+            if (textComponent == null)
+                return;
+
+            // Editing keeps the layout across frames, so it is not shaped again for each query.
+            textComponent.isRichTextEditable = editable;
         }
 
         void OnTextComponentChanged(TMP_Text previous)
@@ -105,11 +108,8 @@ namespace TMPro
         // Native skips the work when nothing changed.
         IntPtr GetAdvancedTextLayout()
         {
-            if (m_TextComponent.m_TextGenerationInfo == IntPtr.Zero)
-                m_TextComponent.m_TextGenerationInfo = TextGenerationInfo.Create(isPermanent: true);
-
             TMP_AdvancedTextGenerator.GenerateLayout(m_TextComponent);
-            return m_TextComponent.m_TextGenerationInfo;
+            return m_TextComponent.textGenerationInfo;
         }
 
         IntPtr GetAdvancedTextEditingLayout()
@@ -276,7 +276,7 @@ namespace TMPro
         {
             GetAdvancedTextCaretLocalLine(0, out Vector2 startPosition, out _);
 
-            int endIndex = TextGenerationInfo.GetParsedTextLength(m_TextComponent.m_TextGenerationInfo);
+            int endIndex = TextGenerationInfo.GetParsedTextLength(m_TextComponent.textGenerationInfo);
             GetAdvancedTextCaretLocalLine(endIndex, out Vector2 endPosition, out _);
 
             start = startPosition.x;

@@ -66,11 +66,16 @@ namespace UnityEngine.UIElements
 
             var containerPanel = panelComponent?.GetContainerPanel();
 
+            // Only a captured pick can return an infinite distance; report no hit point, as overlay canvases do
+            if (float.IsPositiveInfinity(distance))
+                distance = 0;
+
             resultAppendList.Add(new RaycastResult
             {
                 // Discard hits against non-UI objects. They should block UI but not hide the PhysicsRaycaster results.
                 gameObject = panelComponent == null ? gameObject : containerPanel.selectableGameObject,
                 origin = worldRay.origin,
+                m_WorldRayDirection = worldRay.direction,
                 worldPosition = worldRay.origin + distance * worldRay.direction,
                 panelComponent = panelComponent,
                 m_element = elementUnderPointer,

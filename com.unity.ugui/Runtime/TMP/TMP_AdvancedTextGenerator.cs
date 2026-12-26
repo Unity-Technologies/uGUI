@@ -360,14 +360,50 @@ namespace TMPro
         int m_TextStyleOpeningLength;
         int m_TextStyleClosingLength;
 
-        void PrepareTextGenerationInfo(TMP_Text textComponent)
+        IntPtr PrepareTextGenerationInfo(TMP_Text textComponent)
         {
-            if (textComponent.m_TextGenerationInfo == IntPtr.Zero)
-                textComponent.m_TextGenerationInfo = TextGenerationInfo.Create(isPermanent: true);
+            var textGenerationInfo = textComponent.textGenerationInfo;
 
             // Rich text editing maps positions in the text only, so native skips the style around it
-            if (textComponent.m_IsRichTextEditable)
-                TMPTextEditingService.SetRawTextBounds(textComponent.m_TextGenerationInfo, m_TextStyleOpeningLength, m_TextStyleClosingLength);
+            if (textComponent.isRichTextEditable)
+                TMPTextEditingService.SetRawTextBounds(textGenerationInfo, m_TextStyleOpeningLength, m_TextStyleClosingLength);
+
+            return textGenerationInfo;
+        }
+
+
+        // These TextGenerationInfos are meant to be kept for a single frame, so we can reuse the shaping between Layout and Rendering
+        static int s_TemporaryTextGenerationInfoIteration = -1;
+        static bool s_IsTemporaryTextGenerationInfoSweepRegistered;
+
+        internal static IntPtr CreateTemporaryTextGenerationInfo()
+        {
+            if (!s_IsTemporaryTextGenerationInfoSweepRegistered)
+            {
+                s_IsTemporaryTextGenerationInfoSweepRegistered = true;
+                Canvas.preWillRenderCanvases += SweepTemporaryTextGenerationInfos;
+            }
+
+            s_TemporaryTextGenerationInfoIteration = TextGenerationInfo.CurrentGenerationIteration;
+            return TextGenerationInfo.Create(isPermanent: false);
+        }
+
+        // If they are not equal, it means another system flushed the temporary TGIs (such as UITK)
+        internal static bool hasTemporaryTextGenerationInfos => s_TemporaryTextGenerationInfoIteration == TextGenerationInfo.CurrentGenerationIteration;
+
+        internal static void SweepTemporaryTextGenerationInfos()
+        {
+            if (!hasTemporaryTextGenerationInfos)
+                return;
+
+            s_TemporaryTextGenerationInfoIteration = -1;
+            TextGenerationInfo.OnRepaintEnd();
+        }
+
+        void ClearTextInfo()
+        {
+            m_TextInfo?.Clear();
+            m_TextComponent.m_IsAdvancedTextInfoDirty = false;
         }
 
         internal GenerationOutcome GenerateText(bool updateTextInfo = true)
@@ -377,30 +413,34 @@ namespace TMPro
             if (!ConvertToNativeGenerationSettings(null))
             {
                 if (updateTextInfo)
-                    m_TextInfo?.Clear();
+                    ClearTextInfo();
                 return GenerationOutcome.NoFontAsset;
             }
 
             if (m_NativeSettings.textBufferLength == 0)
             {
                 if (updateTextInfo)
-                    m_TextInfo?.Clear();
+                    ClearTextInfo();
                 return GenerationOutcome.EmptyText;
             }
 
-            PrepareTextGenerationInfo(textComponent);
+            var textGenerationInfo = PrepareTextGenerationInfo(textComponent);
 
             TextCoreFontAsset.CreateHbFaceIfNeeded();
 
             bool wasCached = false;
-            var nativeTextInfo = GetTextLib().GenerateText(m_NativeSettings, textComponent.m_TextGenerationInfo, ref wasCached);
+            var nativeTextInfo = GetTextLib().GenerateText(m_NativeSettings, textGenerationInfo, ref wasCached);
 
             m_isTextTruncated = nativeTextInfo.isElided;
             m_preferredWidth = nativeTextInfo.totalWidth / 64.0f * m_PositionScale;
             m_preferredHeight = nativeTextInfo.totalHeight / 64.0f * m_PositionScale;
 
             if (updateTextInfo)
-                ConvertOutput(nativeTextInfo, textComponent.m_TextGenerationInfo);
+            {
+                bool populateTextInfo = textComponent.isTextInfoAcquired;
+                ConvertOutput(nativeTextInfo, textGenerationInfo, populateTextInfo);
+                textComponent.m_IsAdvancedTextInfoDirty = !populateTextInfo;
+            }
 
             return GenerationOutcome.Rendered;
         }
@@ -432,18 +472,18 @@ namespace TMPro
                 generator.m_NativeSettings.overflow = TextOverflow.Clip;
             }
 
-            generator.PrepareTextGenerationInfo(textComponent);
+            var textGenerationInfo = generator.PrepareTextGenerationInfo(textComponent);
 
             TextCoreFontAsset.CreateHbFaceIfNeeded();
 
-            Vector2 size = GetTextLib().MeasureText(generator.m_NativeSettings, textComponent.m_TextGenerationInfo);
+            Vector2 size = GetTextLib().MeasureText(generator.m_NativeSettings, textGenerationInfo);
             return size * positionScale;
         }
 
         // Only updates the native layout: it does not upload the mesh or touch textInfo, so it is safe to call while the canvas rebuilds graphics.
         internal static void GenerateLayout(TMP_Text textComponent)
         {
-            var generator = GetTextGenerator(textComponent, textComponent.textInfo);
+            var generator = GetTextGenerator(textComponent, textComponent.textInfoInternal);
             generator.GenerateText(false);
             textComponent.FetchStateFromAdvancedGenerator(generator);
         }
@@ -523,7 +563,7 @@ namespace TMPro
             bool richText = textComponent.richText;
             m_NativeSettings.color = textComponent.color;
             m_NativeSettings.richTextEnabled = richText;
-            m_NativeSettings.textEditingMode = textComponent.m_IsRichTextEditable ? TextEditingMode.TMPRichText : TextEditingMode.PlainText;
+            m_NativeSettings.textEditingMode = textComponent.isRichTextEditable ? TextEditingMode.TMPRichText : TextEditingMode.PlainText;
             m_NativeSettings.emojiFallbackSupport = textComponent.emojiFallbackSupport;
             m_NativeSettings.languageDirection = textComponent.isRightToLeftText ? LanguageDirection.RTL : LanguageDirection.LTR;
 
@@ -720,7 +760,7 @@ namespace TMPro
         RangeInt[] m_Words;
         readonly Dictionary<EntityId, int> m_MaterialToGroupIndex = new Dictionary<EntityId, int>();
 
-        void ConvertOutput(NativeTextInfo nativeTextInfo, IntPtr textGenerationInfo)
+        void ConvertOutput(NativeTextInfo nativeTextInfo, IntPtr textGenerationInfo, bool populateTextInfo)
         {
             var textInfo = m_TextInfo;
             textInfo.textComponent = m_TextComponent;
@@ -742,16 +782,31 @@ namespace TMPro
             var sharedMaterial = m_TextComponent.fontSharedMaterial;
             bool isSdfShader = sharedMaterial != null && sharedMaterial.HasProperty(ShaderUtilities.ID_WeightNormal);
 
-            // Per (mesh, element) mapping to the group index and quad slot, used to fill character info.
-            var elementGroup = new int[meshInfos.Length][];
-            var elementSlot = new int[meshInfos.Length][];
-            for (int i = 0; i < meshInfos.Length; i++)
+            int characterCount = 0;
+            int lineCount = 0;
+            bool hasVisibilityLimits = false;
+            if (!populateTextInfo)
             {
-                int elementCount = meshInfos[i].textElementInfos.Length;
-                elementGroup[i] = new int[elementCount];
-                elementSlot[i] = new int[elementCount];
-                for (int j = 0; j < elementCount; j++)
-                    elementGroup[i][j] = -1;
+                characterCount = TextGenerationInfo.GetParsedTextLength(textGenerationInfo);
+                lineCount = Mathf.Max(TextGenerationInfo.GetLineCount(textGenerationInfo), 1);
+                hasVisibilityLimits = HasVisibilityLimits(characterCount, lineCount);
+            }
+
+            // Per (mesh, element) mapping to the group index and quad slot, used to fill character info.
+            int[][] elementGroup = null;
+            int[][] elementSlot = null;
+            if (populateTextInfo || hasVisibilityLimits)
+            {
+                elementGroup = new int[meshInfos.Length][];
+                elementSlot = new int[meshInfos.Length][];
+                for (int i = 0; i < meshInfos.Length; i++)
+                {
+                    int elementCount = meshInfos[i].textElementInfos.Length;
+                    elementGroup[i] = new int[elementCount];
+                    elementSlot[i] = new int[elementCount];
+                    for (int j = 0; j < elementCount; j++)
+                        elementGroup[i][j] = -1;
+                }
             }
 
             for (int groupIndex = 0; groupIndex < materialCount; groupIndex++)
@@ -785,8 +840,11 @@ namespace TMPro
                     var (meshIndex, elementIndex) = group.elements[slot];
                     ref var element = ref meshInfos[meshIndex].textElementInfos[elementIndex];
 
-                    elementGroup[meshIndex][elementIndex] = groupIndex;
-                    elementSlot[meshIndex][elementIndex] = slot;
+                    if (elementGroup != null)
+                    {
+                        elementGroup[meshIndex][elementIndex] = groupIndex;
+                        elementSlot[meshIndex][elementIndex] = slot;
+                    }
 
                     Glyph glyph = GetGlyph(group, (uint)element.glyphID);
                     FillQuad(ref meshInfo, slot, ref element, glyph, group, textAreaTopLeft, groupPadding, xScale, convertToLinearSpace, isSdfShader);
@@ -796,7 +854,44 @@ namespace TMPro
                 meshInfo.ClearUnusedVertices(meshInfo.vertexCount);
             }
 
-            FillTextInfo(nativeTextInfo, textGenerationInfo, textAreaTopLeft, elementGroup, elementSlot);
+            if (populateTextInfo)
+            {
+                FillTextInfo(nativeTextInfo, textGenerationInfo, textAreaTopLeft, elementGroup, elementSlot);
+                return;
+            }
+
+            textInfo.characterCount = characterCount;
+            textInfo.lineCount = lineCount;
+
+            if (hasVisibilityLimits)
+                CollapseHiddenQuads(textGenerationInfo, elementGroup, elementSlot);
+        }
+
+        bool HasVisibilityLimits(int characterCount, int lineCount)
+        {
+            return m_NativeSettings.maxVisibleCharacters < characterCount
+                || m_NativeSettings.maxVisibleWords < characterCount
+                || m_NativeSettings.maxVisibleLines < lineCount;
+        }
+
+        void CollapseHiddenQuads(IntPtr textGenerationInfo, int[][] elementGroup, int[][] elementSlot)
+        {
+            int glyphCount = TextGenerationInfo.GetGlyphCount(textGenerationInfo);
+            for (int glyphIndex = 0; glyphIndex < glyphCount; glyphIndex++)
+            {
+                var renderInfo = TextGenerationInfo.GetGlyphRenderInfo(textGenerationInfo, glyphIndex);
+                if (!renderInfo.isHiddenByVisibilityLimit)
+                    continue;
+
+                int meshIndex = renderInfo.meshIndex;
+                int elementIndex = renderInfo.textElementInfoIndex;
+                if (meshIndex < 0 || meshIndex >= elementGroup.Length || elementIndex < 0 || elementIndex >= elementGroup[meshIndex].Length)
+                    continue;
+
+                int groupIndex = elementGroup[meshIndex][elementIndex];
+                if (groupIndex >= 0)
+                    CollapseQuad(ref m_TextInfo.meshInfo[groupIndex], elementSlot[meshIndex][elementIndex]);
+            }
         }
 
         // Material reference used by the components to create and configure sub text objects.

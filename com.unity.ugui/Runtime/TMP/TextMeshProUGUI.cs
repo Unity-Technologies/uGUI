@@ -628,6 +628,9 @@ namespace TMPro
                     mesh = m_mesh;
                 else
                 {
+                    if (i >= m_subTextObjects.Length || m_subTextObjects[i] == null)
+                        continue;
+
                     // Clear unused vertices
                     // TODO: Causes issues when sorting geometry as last vertex data attribute get wiped out.
                     //m_textInfo.meshInfo[i].ClearUnusedVertices();
@@ -675,6 +678,9 @@ namespace TMPro
                     mesh = m_mesh;
                 else
                 {
+                    if (i >= m_subTextObjects.Length || m_subTextObjects[i] == null)
+                        continue;
+
                     // Clear unused vertices
                     m_textInfo.meshInfo[i].ClearUnusedVertices();
 
@@ -2532,7 +2538,7 @@ namespace TMPro
         // Generation and mesh upload path used when the Advanced Text Generator is enabled.
         void GenerateAdvancedTextMesh()
         {
-            var generator = TMP_AdvancedTextGenerator.GetTextGenerator(this, textInfo);
+            var generator = TMP_AdvancedTextGenerator.GetTextGenerator(this, textInfoInternal);
             var outcome = generator.GenerateText();
             FetchStateFromAdvancedGenerator(generator);
 
@@ -2600,7 +2606,7 @@ namespace TMPro
                 }
 
                 // Event to allow users to modify the content of the text info before the text is rendered.
-                OnPreRenderText?.Invoke(m_textInfo);
+                OnPreRenderText?.Invoke(textInfo);
 
                 // Must ensure the Canvas support the additional vertex attributes used by TMP.
                 if (m_canvas.additionalShaderChannels != (AdditionalCanvasShaderChannels)25)

@@ -17,6 +17,7 @@ The limitations of RectMask2D control are:
 
 - It only works in 2D space
 - It will not properly mask elements that are not coplanar
+- It will not properly mask elements when multiple nested RectMask2D components use **Softness**
 
 The advantages of RectMask2D are:
 

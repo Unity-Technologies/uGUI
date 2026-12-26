@@ -1287,8 +1287,24 @@ namespace TMPro
 
         /// <summary>
         /// Returns data about the text object which includes information about each character, word, line, link, etc.
+        /// When <see cref="enableAdvancedText"/> is enabled, this information is generated on demand, so reading this property after the text changes has a performance cost.
         /// </summary>
         public TMP_TextInfo textInfo
+        {
+            get
+            {
+                if (m_textInfo == null)
+                    m_textInfo = new TMP_TextInfo(this);
+
+                if (isAdvancedTextEnabled)
+                    PopulateAdvancedTextInfo();
+
+                return m_textInfo;
+            }
+        }
+
+        // Unlike textInfo, does not populate the character, line and word info of the Advanced Text Generator.
+        internal TMP_TextInfo textInfoInternal
         {
             get
             {
@@ -1298,6 +1314,7 @@ namespace TMPro
                 return m_textInfo;
             }
         }
+
         //[SerializeField]
         protected TMP_TextInfo m_textInfo; // Class which holds information about the Text object such as characters, lines, mesh data as well as metrics.
 
@@ -2027,9 +2044,74 @@ namespace TMPro
         internal virtual bool GetConvertToLinearSpace() { return false; }
 
         // Native resources used when generation is served by the Advanced Text Generator.
-        internal IntPtr m_TextGenerationInfo = IntPtr.Zero;
+        IntPtr m_TextGenerationInfo = IntPtr.Zero;
+        int m_TextGenerationInfoIteration;
+        bool m_IsTextGenerationInfoPermanent;
         internal NativeTextBuffer m_ATGTextBuffer;
-        internal bool m_IsRichTextEditable;
+        bool m_IsRichTextEditable;
+        bool m_IsTextInfoAcquired;
+        internal bool m_IsAdvancedTextInfoDirty;
+
+        internal bool isTextInfoAcquired => m_IsTextInfoAcquired;
+
+        internal bool isRichTextEditable
+        {
+            get { return m_IsRichTextEditable; }
+            set
+            {
+                m_IsRichTextEditable = value;
+                UpdateTextGenerationInfoPermanence();
+            }
+        }
+
+        // Temporary infos are shared by the layout and the mesh generation of a frame, and freed by the end of frame sweep.
+        internal IntPtr textGenerationInfo
+        {
+            get
+            {
+                if (m_IsTextGenerationInfoPermanent)
+                {
+                    if (m_TextGenerationInfo == IntPtr.Zero)
+                        m_TextGenerationInfo = UnityEngine.TextCore.Text.TextGenerationInfo.Create(isPermanent: true);
+
+                    return m_TextGenerationInfo;
+                }
+
+                int iteration = UnityEngine.TextCore.Text.TextGenerationInfo.CurrentGenerationIteration;
+                if (m_TextGenerationInfo == IntPtr.Zero || m_TextGenerationInfoIteration != iteration)
+                {
+                    m_TextGenerationInfo = TMP_AdvancedTextGenerator.CreateTemporaryTextGenerationInfo();
+                    m_TextGenerationInfoIteration = iteration;
+                }
+
+                return m_TextGenerationInfo;
+            }
+        }
+
+        internal bool isTextGenerationInfoPermanent => m_IsTextGenerationInfoPermanent;
+
+        void UpdateTextGenerationInfoPermanence()
+        {
+            bool isPermanent = m_IsRichTextEditable || m_IsTextInfoAcquired;
+            if (isPermanent == m_IsTextGenerationInfoPermanent)
+                return;
+
+            ResetAdvancedTextLayout();
+            m_IsTextGenerationInfoPermanent = isPermanent;
+        }
+
+        void PopulateAdvancedTextInfo()
+        {
+            m_IsTextInfoAcquired = true;
+            UpdateTextGenerationInfoPermanence();
+
+            if (!m_IsAdvancedTextInfoDirty)
+                return;
+
+            var generator = TMP_AdvancedTextGenerator.GetTextGenerator(this, textInfoInternal);
+            generator.GenerateText();
+            FetchStateFromAdvancedGenerator(generator);
+        }
 
         // Synchronizes to SetText() methods
         internal bool TryGetSetTextSource(out ReadOnlySpan<uint> sourceText)
@@ -2055,7 +2137,9 @@ namespace TMPro
             if (m_TextGenerationInfo == IntPtr.Zero)
                 return;
 
-            UnityEngine.TextCore.Text.TextGenerationInfo.Destroy(m_TextGenerationInfo);
+            if (m_IsTextGenerationInfoPermanent)
+                UnityEngine.TextCore.Text.TextGenerationInfo.Destroy(m_TextGenerationInfo);
+
             m_TextGenerationInfo = IntPtr.Zero;
         }
 
@@ -5209,6 +5293,9 @@ namespace TMPro
         /// <returns>A <see cref="Bounds"/> struct centered on the glyph cluster with <c>size</c> matching the tight axis-aligned rectangle in local space.</returns>
         protected Bounds GetTextBounds()
         {
+            if (m_textInfo != null && isAdvancedTextEnabled)
+                PopulateAdvancedTextInfo();
+
             if (m_textInfo == null || m_textInfo.characterCount > m_textInfo.characterInfo.Length) return new Bounds();
 
             Extents extent = new Extents(k_LargePositiveVector2, k_LargeNegativeVector2);
@@ -5242,6 +5329,9 @@ namespace TMPro
         /// <returns>Axis-aligned bounds enclosing either every visible glyph or only those passing visibility and counter filters.</returns>
         protected Bounds GetTextBounds(bool onlyVisibleCharacters)
         {
+            if (m_textInfo != null && isAdvancedTextEnabled)
+                PopulateAdvancedTextInfo();
+
             if (m_textInfo == null) return new Bounds();
 
             Extents extent = new Extents(k_LargePositiveVector2, k_LargeNegativeVector2);
@@ -6699,6 +6789,9 @@ namespace TMPro
         /// <returns>The parsed text string without rich text tags.</returns>
         public virtual string GetParsedText()
         {
+            if (m_textInfo != null && isAdvancedTextEnabled)
+                PopulateAdvancedTextInfo();
+
             if (m_textInfo == null)
                 return string.Empty;
 

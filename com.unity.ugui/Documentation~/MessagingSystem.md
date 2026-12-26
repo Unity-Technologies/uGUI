@@ -1,11 +1,10 @@
-
 # Messaging System
 
 The uGUI system uses a messaging system that replaces [`SendMessage`](https://docs.unity3d.com/ScriptReference/GameObject.SendMessage.html). It's written entirely in C# and addresses several limitations of `SendMessage`. To receive a callback, implement one of the custom interfaces on a `MonoBehaviour`.
 
 Each call specifies a target GameObject and a messaging interface. Unity issues the call on every component of the target GameObject that implements the interface. A call can include custom user data. It can also control how far the event travels through the GameObject hierarchy: to the target GameObject only, or to the target and then each parent in turn. The framework also provides helper functions that find GameObjects that implement a given messaging interface.
 
-The messaging system is generic, so general game code can use it and not only the UI system. Adding custom messaging events is simple, and they work through the same framework that the UI system uses for all event handling.
+The messaging system is generic, so general game code can use it and not only the UI system. You can add your own custom messaging events, and they work through the same framework that the UI system uses for all event handling.
 
 ## Defining A Custom Message
 
@@ -45,4 +44,10 @@ A static helper class sends the message. It takes a target object, user-specific
 ExecuteEvents.Execute<ICustomMessageTarget>(target, null, (x,y)=>x.Message1());
 ````
 
-This code will execute the function Message1 on any components on the GameObject target that implement the ICustomMessageTarget interface. The scripting documentation for the [`ExecuteEvents`](xref:UnityEngine.EventSystems.ExecuteEvents) class covers the other form, `ExecuteHierarchy`, which starts at the target GameObject and walks up through its parents.
+This code will execute the function Message1 on any components on the GameObject target that implement the ICustomMessageTarget interface. The scripting documentation for the [`ExecuteEvents`](xref:UnityEngine.EventSystems.ExecuteEvents) class covers the other form, `ExecuteHierarchy`, which starts at the target GameObject and walks up through its parents until it finds a GameObject that handles the event. Only that GameObject receives the event.
+
+## Additional resources
+
+- [Event System](EventSystem.md)
+- [Supported Events](SupportedEvents.md)
+- [Input Modules](InputModules.md)

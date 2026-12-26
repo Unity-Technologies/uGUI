@@ -125,6 +125,9 @@ namespace UnityEngine.EventSystems
         // Interface-typed: mentioning VisualElement in this assembly keeps all of UI Toolkit in builds that never use it.
         internal IEventHandler m_element;
 
+        // worldPosition can't carry the ray's direction when the ray has no hit point
+        internal Vector3 m_WorldRayDirection;
+
         /// <summary>
         /// The UIToolkit Visual Element that was intersected by this raycast, if any.
         /// </summary>
@@ -160,6 +163,7 @@ namespace UnityEngine.EventSystems
 #if !DISABLE_UGUI_UITK_SUPPORT && PACKAGE_UITOOLKIT
             panelComponent = null;
             m_element = null;
+            m_WorldRayDirection = Vector3.zero;
 #endif
         }
 
