@@ -31,8 +31,8 @@ namespace UnityEditor.UI
         AnimBool m_ShowElasticity;
         AnimBool m_ShowDecelerationRate;
         bool m_ViewportIsNotChild, m_HScrollbarIsNotChild, m_VScrollbarIsNotChild;
-        static string s_HError = "For this visibility mode, the Viewport property and the Horizontal Scrollbar property both needs to be set to a Rect Transform that is a child to the Scroll Rect.";
-        static string s_VError = "For this visibility mode, the Viewport property and the Vertical Scrollbar property both needs to be set to a Rect Transform that is a child to the Scroll Rect.";
+        static string s_HError = L10n.Tr("For this visibility mode, the Viewport property and the Horizontal Scrollbar property both need to be set to a Rect Transform that is a child of the Scroll Rect.", null);
+        static string s_VError = L10n.Tr("For this visibility mode, the Viewport property and the Vertical Scrollbar property both need to be set to a Rect Transform that is a child of the Scroll Rect.", null);
 
         protected virtual void OnEnable()
         {

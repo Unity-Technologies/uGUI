@@ -83,7 +83,7 @@ When you nest tags, you don't have to close their scopes in the same order that 
 
 ## Right-to-left text
 
-For full right-to-left support, including character shaping and mixed-direction text, use the Advanced Text Generator. Enable **Advanced Text Generator (Experimental)** in the text object's **Extra Settings**, or enable **Use Advanced Text** in **Project Settings** > **TextMesh Pro** to apply it to all text objects. The Advanced Text Generator requires a dynamic font asset. For more information, refer to [Migrate static font assets to the Advanced Text Generator](FontAssetsMigration.md).
+For full right-to-left support, including character shaping and mixed-direction text, use the Advanced Text Generator. For more information, refer to [Advanced Text Generator](AdvancedTextGenerator.md).
 
 ## Additional resources
 
