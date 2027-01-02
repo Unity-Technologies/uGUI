@@ -5,8 +5,11 @@ uGUI 2.7 is shipped alongside Unity 6000.7 as a [core package](https://docs.unit
 
 ### Changed
 - Replaced the **Enable RTL Editor** toggle in the TextMesh Pro Text Input section with a **Text Direction** property in **Extra Settings**, exposed to scripts as `TMP_Text.textDirection`. Text objects that had **Enable RTL Editor** enabled keep displaying right-to-left. The protected `TMP_Text.m_isRightToLeft` field was replaced by `m_TextDirection`.
+- Dynamic TextMesh Pro font assets have a new **Dynamic Data** setting, exposed to scripts as `TMP_FontAsset.dynamicDataPersistence`. With **Session Only**, glyphs added in the Editor stay in memory and are never written to the asset file or included in builds, so editing text no longer modifies the font asset in source control. **Persistent** keeps the glyphs in the asset file. New dynamic font assets use **Session Only**. Existing font assets that had **Clear Dynamic Data On Build** enabled are upgraded to **Session Only**, and the others to **Persistent**. Font assets generated with the **Font Asset Creator** are set to **Persistent** so the generated glyphs are kept.
 
 ### Deprecated
+- `TMP_Settings.clearDynamicDataOnBuild` is deprecated and has no effect. The **Clear Dynamic Data On Build** option is removed from **Project Settings > TextMesh Pro**. Set `TMP_FontAsset.dynamicDataPersistence` on each font asset instead.
+- The `TMP_PreBuildProcessor` class is deprecated and has no effect. Dynamic font asset data is cleared before every build automatically.
 - Marked the PositionAsUV1, TMP_TextElement_Legacy, FaceInfo_Legacy, TMP_Glyph, TMP_Sprite, KerningPair and KerningTable classes as deprecated (with a warning).
 - Marked the GlyphValueRecord_Legacy struct as deprecated (with a warning).
 - Marked the EventHandle enum as deprecated (with a warning).

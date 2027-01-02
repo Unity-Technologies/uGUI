@@ -59,7 +59,6 @@ These are project-wide settings for handling missing glyphs.
 |**Missing Character Unicode**|Specify the ID of the character to use when TextMesh Pro can't find a missing glyph in any of the fallback fonts.<br/><br/>The default value of 0 produces the outline of a square.|
 |**Disable warnings**|Enable this setting to prevent Unity from logging a warning for every missing glyph.|
 |**Get Font Features at Runtime**  | Determines whether to retrieve OpenType Font features from the source font file at runtime. |
-|**Clear Dynamic Data On Build**| Determines whether to set the Clear Dynamic Data on Build property to true or false on newly created dynamic font assets. |
 
 ## Text Container Default Settings
 

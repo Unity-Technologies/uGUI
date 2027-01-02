@@ -1,9 +1,8 @@
-
 # Messaging System
 
 The new UI system uses a messaging system designed to replace SendMessage. The system is pure C# and aims to address some of the issues present with SendMessage. The system works using custom interfaces that can be implemented on a MonoBehaviour to indicate that the component is capable of receiving a callback from the messaging system. When the call is made a target GameObject is specified; the call will be issued on all components of the GameObject that implement the specified interface that the call is to be issued against. The messaging system allows for custom user data to be passed, as well as how far through the GameObject hierarchy the event should propagate; that is should it just execute for the specified GameObject, or should it also execute on children and parents. In addition to this the messaging framework provides helper functions to search for and find GameObjects that implement a given messaging interface.
 
-The messaging system is generic and designed for use not just by the UI system but also by general game code. It is relatively trivial to add custom messaging events and they will work using the same framework that the UI system uses for all event handling.
+The messaging system is generic and designed for use not just by the UI system but also by general game code. You can add your own custom messaging events, and they work through the same framework that the UI system uses for all event handling.
 
 ## Defining A Custom Message
 
@@ -43,4 +42,10 @@ To send a message a static helper class exists to do this. As arguments it requi
 ExecuteEvents.Execute<ICustomMessageTarget>(target, null, (x,y)=>x.Message1());
 ````
 
-This code will execute the function Message1 on any components on the GameObject target that implement the ICustomMessageTarget interface. The scripting documentation for the ExecuteEvents class covers other forms of the Execute functions, such as Executing in children or in parents.
+This code will execute the function Message1 on any components on the GameObject target that implement the ICustomMessageTarget interface. The scripting documentation for the [`ExecuteEvents`](xref:UnityEngine.EventSystems.ExecuteEvents) class covers the other form, `ExecuteHierarchy`, which starts at the target GameObject and walks up through its parents until it finds a GameObject that handles the event. Only that GameObject receives the event.
+
+## Additional resources
+
+- [Event System](EventSystem.md)
+- [Supported Events](SupportedEvents.md)
+- [Input Modules](InputModules.md)

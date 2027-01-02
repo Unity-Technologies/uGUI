@@ -7,6 +7,7 @@ using UnityEngine.TextCore;
 using UnityEngine.TextCore.LowLevel;
 using Unity.Profiling;
 using Unity.Jobs.LowLevel.Unsafe;
+using DynamicDataPersistence = UnityEngine.TextCore.Text.DynamicDataPersistence;
 
 #if UNITY_EDITOR
 using UnityEditor;
@@ -29,6 +30,10 @@ namespace TMPro
     [TMPHelpURL("FontAssets")]
     public partial class TMP_FontAsset : TMP_Asset
     {
+        internal const string k_Version = "1.2.0";
+        // Version that introduced m_DynamicDataPersistence; assets saved at or after it are never re-upgraded.
+        internal const string k_DynamicDataPersistenceVersion = "1.2.0";
+
 #if UNITY_EDITOR
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         static void ResetStaticsOnLoad()
@@ -124,6 +129,8 @@ namespace TMPro
                     m_SourceFontFile = null;
                 else if (m_AtlasPopulationMode == AtlasPopulationMode.Dynamic)
                     m_SourceFontFile = ResolveDynamicSourceFont?.Invoke(this) ?? m_SourceFontFile_EditorRef;
+
+                OnAtlasTexturePersistenceChanged?.Invoke(this);
                 #endif
             }
         }
@@ -312,23 +319,75 @@ namespace TMPro
         [SerializeField]
         private bool m_GetFontFeatures = true;
 
+        // Legacy; only read to upgrade assets saved before version 1.2.0.
+        [SerializeField, HideInInspector]
+        bool m_ClearDynamicDataOnBuild;
+
         /// <summary>
-        /// Determines if dynamic font asset data should be cleared before builds.
+        /// Determines if the dynamic font asset data generated in the Editor is stored in the asset file.
         /// </summary>
-        internal bool clearDynamicDataOnBuild
+        public DynamicDataPersistence dynamicDataPersistence
         {
-            get { return m_ClearDynamicDataOnBuild; }
-            set { m_ClearDynamicDataOnBuild = value; }
+            get
+            {
+                UpgradeDynamicDataPersistenceIfNeeded();
+                return m_DynamicDataPersistence;
+            }
+            set
+            {
+                UpgradeDynamicDataPersistenceIfNeeded();
+                m_DynamicDataPersistence = value;
+
+                #if UNITY_EDITOR
+                OnAtlasTexturePersistenceChanged?.Invoke(this);
+                #endif
+            }
         }
+
         [SerializeField]
-        private bool m_ClearDynamicDataOnBuild;
+        DynamicDataPersistence m_DynamicDataPersistence;
+
+        internal bool hasSessionOnlyDynamicData => dynamicDataPersistence == DynamicDataPersistence.SessionOnly && (m_AtlasPopulationMode == AtlasPopulationMode.Dynamic || m_AtlasPopulationMode == AtlasPopulationMode.DynamicOS);
+
+        void UpgradeDynamicDataPersistenceIfNeeded()
+        {
+            if (IsVersionAtLeast(m_Version, k_DynamicDataPersistenceVersion))
+                return;
+
+            // A static asset only exists to hold its baked data, whatever the legacy flag said.
+            m_DynamicDataPersistence = (m_AtlasPopulationMode == AtlasPopulationMode.Static || !m_ClearDynamicDataOnBuild)
+                ? DynamicDataPersistence.Persistent
+                : DynamicDataPersistence.SessionOnly;
+            m_Version = k_Version;
+        }
+
+        // A Session Only atlas is always written empty, so glyphs written alongside it have no pixels.
+        void DropGlyphsWrittenWithoutAtlas()
+        {
+            if (!hasSessionOnlyDynamicData || m_GlyphTable == null || m_GlyphTable.Count == 0)
+                return;
+
+            if (m_AtlasTextures == null || m_AtlasTextures.Length == 0 || m_AtlasTextures[0] == null || m_AtlasTextures[0].width > 1)
+                return;
+
+            ClearCharacterAndGlyphTables();
+            ClearFontFeaturesTables();
+            Array.Resize(ref m_AtlasTextures, 1);
+            m_AtlasTextureIndex = 0;
+            m_AtlasTexture = m_AtlasTextures[0];
+        }
+
+        internal static bool IsVersionAtLeast(string version, string minimum)
+        {
+            return System.Version.TryParse(version, out var parsed) && parsed >= System.Version.Parse(minimum);
+        }
 
         internal bool ShouldGetFontFeatures()
         {
             if (!m_GetFontFeatures || !TMP_Settings.getFontFeaturesAtRuntime)
                 return false;
 
-            return !(TMP_Settings.useAdvancedText && m_ClearDynamicDataOnBuild);
+            return !(TMP_Settings.useAdvancedText && hasSessionOnlyDynamicData);
         }
 
         /// <summary>
@@ -618,7 +677,7 @@ namespace TMPro
             // Create new font asset
             TMP_FontAsset fontAsset = CreateInstance<TMP_FontAsset>();
 
-            fontAsset.m_Version = "1.1.0";
+            fontAsset.m_Version = k_Version;
             fontAsset.faceInfo = FontEngine.GetFaceInfo(faceHandle);
 
             if (atlasPopulationMode == AtlasPopulationMode.Dynamic && font != null)
@@ -632,7 +691,7 @@ namespace TMPro
             }
 
             fontAsset.atlasPopulationMode = atlasPopulationMode;
-            fontAsset.clearDynamicDataOnBuild = TMP_Settings.clearDynamicDataOnBuild;
+            fontAsset.dynamicDataPersistence = atlasPopulationMode == AtlasPopulationMode.Static ? DynamicDataPersistence.Persistent : DynamicDataPersistence.SessionOnly;
 
             fontAsset.atlasWidth = atlasWidth;
             fontAsset.atlasHeight = atlasHeight;
@@ -719,6 +778,9 @@ namespace TMPro
         internal static Action<TMP_FontAsset> RegisterResourceForUpdate;
         internal static Action<TMP_FontAsset> RegisterResourceForReimport;
         internal static Action<Texture2D, bool> SetAtlasTextureIsReadable;
+        internal static Action<TMP_FontAsset> OnAtlasTexturePersistenceChanged;
+        internal static Action<Texture2D> OnAtlasTextureUploaded;
+        internal static Func<bool> EditorIsBuildingPlayer;
         internal static Func<string, Font> GetSourceFontRef;
 
 #if UNITY_EDITOR
@@ -726,6 +788,44 @@ namespace TMPro
         internal static Func<TMP_FontAsset, Font> ResolveDynamicSourceFont;
 #endif
         internal static Func<Font, string> SetSourceFontGUID;
+
+        // Set and cleared by TMP_BuildProcessor.
+        internal bool m_ClearedForBuild;
+
+        internal static void ClearAllFallbackCharacterTables()
+        {
+            for (var i = 0; i < s_CallbackInstances.Count; i++)
+                if (s_CallbackInstances[i].TryGetTarget(out var target))
+                    target.ClearFallbackCharacterTable();
+        }
+
+        // Undo can restore glyphs and pages that a save removed. Session Only assets are dirty only after an edit.
+        internal static void ResetSessionDynamicDataRestoredByUndo()
+        {
+            for (var i = 0; i < s_CallbackInstances.Count; i++)
+                if (s_CallbackInstances[i].TryGetTarget(out var target) && target != null && target.hasSessionOnlyDynamicData && UnityEditor.EditorUtility.IsDirty(target))
+                    target.ResetSessionDynamicData();
+        }
+
+        internal static void OnBuildCompletedForAll()
+        {
+            for (var i = 0; i < s_CallbackInstances.Count; i++)
+                if (s_CallbackInstances[i].TryGetTarget(out var target) && target.m_ClearedForBuild)
+                    target.OnBuildCompleted();
+        }
+
+        internal void OnBuildCompleted()
+        {
+            m_ClearedForBuild = false;
+
+            if (m_CharacterLookupDictionary == null)
+                return;
+
+            // A suppressed glyph add sends the text to a fallback whose character is cached in this asset's lookup;
+            // a lookup hit never retries the add, so those entries must go for the atlas to grow again.
+            ClearFallbackCharacterTable();
+            TMPro_EventManager.ON_FONT_PROPERTY_CHANGED(true, this);
+        }
         #endif
 
         /// <summary>
@@ -831,6 +931,9 @@ namespace TMPro
                 UpgradeFontAsset();
             #endif
 
+            UpgradeDynamicDataPersistenceIfNeeded();
+            DropGlyphsWrittenWithoutAtlas();
+
             // Initialize lookup tables for characters and glyphs.
             InitializeDictionaryLookupTables();
 
@@ -895,6 +998,10 @@ namespace TMPro
             IsFontAssetLookupTablesDirty = false;
 
             RegisterCallbackInstance(this);
+
+            #if UNITY_EDITOR
+            OnAtlasTexturePersistenceChanged?.Invoke(this);
+            #endif
 
             k_ReadFontAssetDefinitionMarker.End();
         }
@@ -1779,7 +1886,13 @@ namespace TMPro
             {
                 var texture = k_FontAssets_AtlasTexturesUpdateQueue[i];
                 if (texture != null)
+                {
                     texture.Apply(false, false);
+
+                    #if UNITY_EDITOR
+                    OnAtlasTextureUploaded?.Invoke(texture);
+                    #endif
+                }
             }
 
             if (count > 0)
@@ -1973,16 +2086,11 @@ namespace TMPro
                 return false;
             }
 
-            // Resize the Atlas Texture to the appropriate size
-            if (m_AtlasTextures[m_AtlasTextureIndex].width <= 1 || m_AtlasTextures[m_AtlasTextureIndex].height <= 1)
+            if (!TryResizeAtlasTexture())
             {
-                #if UNITY_2021_2_OR_NEWER
-                m_AtlasTextures[m_AtlasTextureIndex].Reinitialize(m_AtlasWidth, m_AtlasHeight);
-                #else
-                m_AtlasTextures[m_AtlasTextureIndex].Resize(m_AtlasWidth, m_AtlasHeight);
-                #endif
-
-                FontEngine.ResetAtlasTexture(m_AtlasTextures[m_AtlasTextureIndex]);
+                missingUnicodes = unicodes;
+                k_TryAddCharactersMarker.End();
+                return false;
             }
 
             Glyph[] glyphs;
@@ -2197,16 +2305,11 @@ namespace TMPro
                 return false;
             }
 
-            // Resize the Atlas Texture to the appropriate size
-            if (m_AtlasTextures[m_AtlasTextureIndex].width <= 1 || m_AtlasTextures[m_AtlasTextureIndex].height <= 1)
+            if (!TryResizeAtlasTexture())
             {
-                #if UNITY_2021_2_OR_NEWER
-                m_AtlasTextures[m_AtlasTextureIndex].Reinitialize(m_AtlasWidth, m_AtlasHeight);
-                #else
-                m_AtlasTextures[m_AtlasTextureIndex].Resize(m_AtlasWidth, m_AtlasHeight);
-                #endif
-
-                FontEngine.ResetAtlasTexture(m_AtlasTextures[m_AtlasTextureIndex]);
+                missingCharacters = characters;
+                k_TryAddCharactersMarker.End();
+                return false;
             }
 
             Glyph[] glyphs;
@@ -2478,16 +2581,10 @@ namespace TMPro
                 return false;
             }
 
-            // Resize the Atlas Texture to the appropriate size
-            if (m_AtlasTextures[m_AtlasTextureIndex].width <= 1 || m_AtlasTextures[m_AtlasTextureIndex].height <= 1)
+            if (!TryResizeAtlasTexture())
             {
-                #if UNITY_2021_2_OR_NEWER
-                m_AtlasTextures[m_AtlasTextureIndex].Reinitialize(m_AtlasWidth, m_AtlasHeight);
-                #else
-                m_AtlasTextures[m_AtlasTextureIndex].Resize(m_AtlasWidth, m_AtlasHeight);
-                #endif
-
-                FontEngine.ResetAtlasTexture(m_AtlasTextures[m_AtlasTextureIndex]);
+                k_TryAddGlyphMarker.End();
+                return false;
             }
 
             // Set texture upload mode to batching texture.Apply()
@@ -2600,10 +2697,10 @@ namespace TMPro
                 return false;
             }
 
-            if (m_AtlasTextures[m_AtlasTextureIndex].width <= 1 || m_AtlasTextures[m_AtlasTextureIndex].height <= 1)
+            if (!TryResizeAtlasTexture())
             {
-                m_AtlasTextures[m_AtlasTextureIndex].Reinitialize(m_AtlasWidth, m_AtlasHeight);
-                FontEngine.ResetAtlasTexture(m_AtlasTextures[m_AtlasTextureIndex]);
+                k_TryAddGlyphsMarker.End();
+                return false;
             }
 
             bool populateFontFeatures = ShouldGetFontFeatures();
@@ -2763,16 +2860,10 @@ namespace TMPro
                 return false;
             }
 
-            // Resize the Atlas Texture to the appropriate size
-            if (m_AtlasTextures[m_AtlasTextureIndex].width <= 1 || m_AtlasTextures[m_AtlasTextureIndex].height <= 1)
+            if (!TryResizeAtlasTexture())
             {
-                #if UNITY_2021_2_OR_NEWER
-                m_AtlasTextures[m_AtlasTextureIndex].Reinitialize(m_AtlasWidth, m_AtlasHeight);
-                #else
-                m_AtlasTextures[m_AtlasTextureIndex].Resize(m_AtlasWidth, m_AtlasHeight);
-                #endif
-
-                FontEngine.ResetAtlasTexture(m_AtlasTextures[m_AtlasTextureIndex]);
+                k_TryAddCharacterMarker.End();
+                return false;
             }
 
             // Set texture upload mode to batching texture.Apply()
@@ -3084,6 +3175,30 @@ namespace TMPro
             return allGlyphsAddedToTexture;
         }
 
+        // A build empties the atlas before it writes its data, and the Editor can still repaint in
+        // between, so growing the atlas back now would put it into the build.
+        bool TryResizeAtlasTexture()
+        {
+            Texture2D texture = m_AtlasTextures[m_AtlasTextureIndex];
+            if (texture.width > 1 && texture.height > 1)
+                return true;
+
+            #if UNITY_EDITOR
+            if (m_ClearedForBuild && (EditorIsBuildingPlayer?.Invoke() ?? false))
+                return false;
+            #endif
+
+            texture.Reinitialize(m_AtlasWidth, m_AtlasHeight);
+            FontEngine.ResetAtlasTexture(texture);
+
+            #if UNITY_EDITOR
+            // Writing the asset re-reads the texture, which drops the flags, so they are restored as it is re-inflated.
+            OnAtlasTexturePersistenceChanged?.Invoke(this);
+            OnAtlasTextureUploaded?.Invoke(texture);
+            #endif
+            return true;
+        }
+
         /// <summary>
         ///
         /// </summary>
@@ -3102,6 +3217,7 @@ namespace TMPro
             TextureFormat texFormat = TextureFormat.Alpha8;
             #endif
             m_AtlasTextures[m_AtlasTextureIndex] = new Texture2D(m_AtlasWidth, m_AtlasHeight, texFormat, false);
+            m_AtlasTextures[m_AtlasTextureIndex].hideFlags = m_AtlasTextures[0].hideFlags;
             FontEngine.ResetAtlasTexture(m_AtlasTextures[m_AtlasTextureIndex]);
 
             // Clear packing GlyphRects
@@ -3116,6 +3232,7 @@ namespace TMPro
             tex.name = atlasTexture.name + " " + m_AtlasTextureIndex;
 
             OnFontAssetTextureChanged?.Invoke(tex, this);
+            OnAtlasTexturePersistenceChanged?.Invoke(this);
             #endif
         }
 
@@ -3641,6 +3758,51 @@ namespace TMPro
             RegisterResourceForUpdate?.Invoke(this);
             #endif
         }
+
+        #if UNITY_EDITOR
+        internal void ClearSessionDynamicData()
+        {
+            if ((m_GlyphTable == null || m_GlyphTable.Count == 0) && (m_AtlasTextures == null || m_AtlasTextures.Length <= 1))
+                return;
+
+            ResetSessionDynamicData();
+        }
+
+        internal void ResetSessionDynamicData()
+        {
+            ClearCharacterAndGlyphTables();
+            ClearFontFeaturesTables();
+
+            if (m_AtlasTextures != null && m_AtlasTextures.Length > 1)
+            {
+                for (int i = 1; i < m_AtlasTextures.Length; i++)
+                {
+                    if (m_AtlasTextures[i] != null)
+                        DestroyImmediate(m_AtlasTextures[i], true);
+                }
+
+                Array.Resize(ref m_AtlasTextures, 1);
+                m_AtlasTextureIndex = 0;
+                m_AtlasTexture = m_AtlasTextures[0];
+            }
+
+            // Repacked glyphs only overwrite their own pixels, and bitmap glyphs sample their padding.
+            Texture2D firstPage = m_AtlasTextures != null && m_AtlasTextures.Length > 0 ? m_AtlasTextures[0] : null;
+            if (firstPage != null && firstPage.width > 1 && firstPage.isReadable)
+            {
+                FontEngine.ResetAtlasTexture(firstPage);
+                OnAtlasTextureUploaded?.Invoke(firstPage);
+            }
+
+            ReadFontAssetDefinition();
+
+            for (var i = 0; i < s_CallbackInstances.Count; i++)
+                if (s_CallbackInstances[i].TryGetTarget(out var target) && target != this)
+                    target.ClearFallbackCharacterTable();
+
+            TMPro_EventManager.ON_FONT_PROPERTY_CHANGED(true, this);
+        }
+        #endif
 
         internal void ClearFontFeaturesInternal()
         {

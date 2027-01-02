@@ -1486,7 +1486,8 @@ namespace TMPro.EditorUtilities
                 AssetDatabase.CreateAsset(fontAsset, tex_Path_NoExt + ".asset");
 
                 // Set version number of font asset
-                fontAsset.version = "1.1.0";
+                fontAsset.version = TMP_FontAsset.k_Version;
+                fontAsset.dynamicDataPersistence = UnityEngine.TextCore.Text.DynamicDataPersistence.Persistent;
 
                 //Set Font Asset Type
                 fontAsset.atlasRenderMode = m_GlyphRenderMode;
@@ -1537,7 +1538,8 @@ namespace TMPro.EditorUtilities
                 Material[] material_references = TMP_EditorUtility.FindMaterialReferences(fontAsset);
 
                 // Set version number of font asset
-                fontAsset.version = "1.1.0";
+                fontAsset.version = TMP_FontAsset.k_Version;
+                fontAsset.dynamicDataPersistence = UnityEngine.TextCore.Text.DynamicDataPersistence.Persistent;
 
                 // Special handling to remove legacy font asset data
                 if (fontAsset.m_glyphInfoList != null && fontAsset.m_glyphInfoList.Count > 0)
@@ -1668,7 +1670,8 @@ namespace TMPro.EditorUtilities
                 AssetDatabase.CreateAsset(fontAsset, tex_Path_NoExt + ".asset");
 
                 // Set version number of font asset
-                fontAsset.version = "1.1.0";
+                fontAsset.version = TMP_FontAsset.k_Version;
+                fontAsset.dynamicDataPersistence = UnityEngine.TextCore.Text.DynamicDataPersistence.Persistent;
 
                 // Reference to source font file GUID.
                 fontAsset.m_SourceFontFile_EditorRef = m_SourceFont;
@@ -1727,7 +1730,8 @@ namespace TMPro.EditorUtilities
                 Material[] material_references = TMP_EditorUtility.FindMaterialReferences(fontAsset);
 
                 // Set version number of font asset
-                fontAsset.version = "1.1.0";
+                fontAsset.version = TMP_FontAsset.k_Version;
+                fontAsset.dynamicDataPersistence = UnityEngine.TextCore.Text.DynamicDataPersistence.Persistent;
 
                 // Special handling to remove legacy font asset data
                 if (fontAsset.m_glyphInfoList != null && fontAsset.m_glyphInfoList.Count > 0)
