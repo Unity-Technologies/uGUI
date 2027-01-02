@@ -753,10 +753,26 @@ namespace TMPro
             public float gradientScale = float.PositiveInfinity;
             public float normalStylePadding;
             public float boldStylePadding;
-            public readonly List<(int mesh, int element)> elements = new List<(int, int)>();
+            public readonly List<(int mesh, int element, Glyph glyph)> elements = new List<(int, int, Glyph)>();
+
+            public void Reset(Material material, TMP_FontAsset tmpFontAsset, TextCoreFontAsset coreFontAsset, TMP_SpriteAsset tmpSpriteAsset)
+            {
+                this.material = material;
+                this.tmpFontAsset = tmpFontAsset;
+                this.coreFontAsset = coreFontAsset;
+                this.tmpSpriteAsset = tmpSpriteAsset;
+                isColorFont = false;
+                inverseAtlasWidth = 0;
+                inverseAtlasHeight = 0;
+                padding = 0;
+                gradientScale = float.PositiveInfinity;
+                normalStylePadding = 0;
+                boldStylePadding = 0;
+            }
         }
 
         readonly List<MeshGroup> m_MeshGroups = new List<MeshGroup>();
+        readonly List<MeshGroup> m_FreeMeshGroups = new List<MeshGroup>();
         RangeInt[] m_Words;
         readonly Dictionary<EntityId, int> m_MaterialToGroupIndex = new Dictionary<EntityId, int>();
 
@@ -837,7 +853,7 @@ namespace TMPro
 
                 for (int slot = 0; slot < quadCount; slot++)
                 {
-                    var (meshIndex, elementIndex) = group.elements[slot];
+                    var (meshIndex, elementIndex, glyph) = group.elements[slot];
                     ref var element = ref meshInfos[meshIndex].textElementInfos[elementIndex];
 
                     if (elementGroup != null)
@@ -846,7 +862,6 @@ namespace TMPro
                         elementSlot[meshIndex][elementIndex] = slot;
                     }
 
-                    Glyph glyph = GetGlyph(group, (uint)element.glyphID);
                     FillQuad(ref meshInfo, slot, ref element, glyph, group, textAreaTopLeft, groupPadding, xScale, convertToLinearSpace, isSdfShader);
                 }
 
@@ -1034,27 +1049,6 @@ namespace TMPro
             br = new Vector2(Mathf.Lerp(xMin, xMax, uv3.x), Mathf.Lerp(yMin, yMax, uv3.y));
         }
 
-        Glyph GetGlyph(MeshGroup group, uint glyphID)
-        {
-            if (group.tmpSpriteAsset != null)
-            {
-                int spriteIndex = (int)glyphID - 0xE000;
-                var table = group.tmpSpriteAsset.spriteCharacterTable;
-                if (spriteIndex >= 0 && spriteIndex < table.Count && table[spriteIndex] != null)
-                    return table[spriteIndex].glyph;
-
-                return null;
-            }
-
-            if (group.tmpFontAsset != null && group.tmpFontAsset.glyphLookupTable.TryGetValue(glyphID, out var glyph))
-                return glyph;
-
-            if (group.coreFontAsset != null)
-                return group.coreFontAsset.GetGlyphInCache(glyphID);
-
-            return null;
-        }
-
         void ResolveMissingGlyphs(ref NativeTextInfo nativeTextInfo)
         {
             foreach (var missingGlyphs in s_MissingGlyphsPerFontAsset.Values)
@@ -1118,6 +1112,15 @@ namespace TMPro
 
         void BuildMeshGroups(ref NativeTextInfo nativeTextInfo)
         {
+            foreach (var group in m_MeshGroups)
+            {
+                group.elements.Clear();
+                group.material = null;
+                group.tmpFontAsset = null;
+                group.coreFontAsset = null;
+                group.tmpSpriteAsset = null;
+                m_FreeMeshGroups.Add(group);
+            }
             m_MeshGroups.Clear();
             m_MaterialToGroupIndex.Clear();
 
@@ -1141,52 +1144,80 @@ namespace TMPro
                 if (tmpFontAsset == null && coreFontAsset == null && tmpSpriteAsset == null)
                     continue;
 
+                var spriteTable = tmpSpriteAsset != null ? tmpSpriteAsset.spriteCharacterTable : null;
+                var glyphLookupTable = tmpFontAsset != null ? tmpFontAsset.glyphLookupTable : null;
+
+                // A native mesh holds a single text asset, so its material only changes with the atlas index.
+                int cachedAtlasIndex = -1;
+                int cachedGroupIndex = -1;
+
                 var elements = meshInfo.textElementInfos;
                 for (int elementIndex = 0; elementIndex < elements.Length; elementIndex++)
                 {
                     uint glyphID = (uint)elements[elementIndex].glyphID;
 
+                    Glyph glyph;
                     int atlasIndex;
-                    if (tmpSpriteAsset != null)
+                    if (spriteTable != null)
                     {
                         // Sprite characters live in the Private Use Area at 0xE000 + sprite index.
                         int spriteIndex = (int)glyphID - 0xE000;
-                        if (spriteIndex < 0 || spriteIndex >= tmpSpriteAsset.spriteCharacterTable.Count)
+                        if (spriteIndex < 0 || spriteIndex >= spriteTable.Count)
                             continue;
+                        glyph = spriteTable[spriteIndex]?.glyph;
                         atlasIndex = 0;
-                    }
-                    else if (tmpFontAsset != null)
-                    {
-                        if (!tmpFontAsset.glyphLookupTable.TryGetValue(glyphID, out var glyph))
-                            continue;
-                        atlasIndex = glyph.atlasIndex;
                     }
                     else
                     {
-                        var glyph = coreFontAsset.GetGlyphInCache(glyphID);
+                        if (glyphLookupTable != null)
+                            glyphLookupTable.TryGetValue(glyphID, out glyph);
+                        else
+                            glyph = coreFontAsset.GetGlyphInCache(glyphID);
+
                         if (glyph == null)
                             continue;
                         atlasIndex = glyph.atlasIndex;
                     }
 
-                    Material material = tmpSpriteAsset != null ? tmpSpriteAsset.material : ResolveMaterial(tmpFontAsset, coreFontAsset, atlasIndex);
-                    if (material == null)
+                    if (atlasIndex != cachedAtlasIndex)
+                    {
+                        cachedAtlasIndex = atlasIndex;
+                        cachedGroupIndex = -1;
+
+                        Material material = tmpSpriteAsset != null ? tmpSpriteAsset.material : ResolveMaterial(tmpFontAsset, coreFontAsset, atlasIndex);
+                        if (material != null && !m_MaterialToGroupIndex.TryGetValue(material.GetEntityId(), out cachedGroupIndex))
+                            cachedGroupIndex = AddMeshGroup(material, tmpFontAsset, coreFontAsset, tmpSpriteAsset);
+                    }
+
+                    if (cachedGroupIndex < 0)
                         continue;
 
-                    if (!m_MaterialToGroupIndex.TryGetValue(material.GetEntityId(), out int groupIndex))
-                        groupIndex = AddMeshGroup(material, tmpFontAsset, coreFontAsset, tmpSpriteAsset);
+                    var group = m_MeshGroups[cachedGroupIndex];
+                    if (group.elements.Count >= TMP_Math.MAX_QUADS_PER_MESH)
+                    {
+                        cachedGroupIndex = AddMeshGroup(group.material, tmpFontAsset, coreFontAsset, tmpSpriteAsset);
+                        group = m_MeshGroups[cachedGroupIndex];
+                    }
 
-                    if (m_MeshGroups[groupIndex].elements.Count >= TMP_Math.MAX_QUADS_PER_MESH)
-                        groupIndex = AddMeshGroup(material, tmpFontAsset, coreFontAsset, tmpSpriteAsset);
-
-                    m_MeshGroups[groupIndex].elements.Add((meshIndex, elementIndex));
+                    group.elements.Add((meshIndex, elementIndex, glyph));
                 }
             }
         }
 
         int AddMeshGroup(Material material, TMP_FontAsset tmpFontAsset, TextCoreFontAsset coreFontAsset, TMP_SpriteAsset tmpSpriteAsset)
         {
-            var group = new MeshGroup { material = material, tmpFontAsset = tmpFontAsset, coreFontAsset = coreFontAsset, tmpSpriteAsset = tmpSpriteAsset };
+            MeshGroup group;
+            int freeCount = m_FreeMeshGroups.Count;
+            if (freeCount > 0)
+            {
+                group = m_FreeMeshGroups[freeCount - 1];
+                m_FreeMeshGroups.RemoveAt(freeCount - 1);
+            }
+            else
+            {
+                group = new MeshGroup();
+            }
+            group.Reset(material, tmpFontAsset, coreFontAsset, tmpSpriteAsset);
             if (tmpSpriteAsset != null)
             {
                 var spriteSheet = tmpSpriteAsset.spriteSheet;

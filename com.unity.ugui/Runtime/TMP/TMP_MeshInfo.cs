@@ -73,20 +73,14 @@ namespace TMPro
 
             this.triangles = new int[sizeX6];
 
+            Array.Fill(this.colors32, s_DefaultColor);
+            Array.Fill(this.normals, s_DefaultNormal);
+            Array.Fill(this.tangents, s_DefaultTangent);
+
             int index_X6 = 0;
             int index_X4 = 0;
             while (index_X4 / 4 < size)
             {
-                for (int i = 0; i < 4; i++)
-                {
-                    this.vertices[index_X4 + i] = Vector3.zero;
-                    this.uvs0[index_X4 + i] = Vector2.zero;
-                    this.uvs2[index_X4 + i] = Vector2.zero;
-                    this.colors32[index_X4 + i] = s_DefaultColor;
-                    this.normals[index_X4 + i] = s_DefaultNormal;
-                    this.tangents[index_X4 + i] = s_DefaultTangent;
-                }
-
                 this.triangles[index_X6 + 0] = index_X4 + 0;
                 this.triangles[index_X6 + 1] = index_X4 + 1;
                 this.triangles[index_X6 + 2] = index_X4 + 2;
@@ -528,6 +522,47 @@ namespace TMPro
                 this.mesh.bounds = s_DefaultBounds;
         }
 
+
+        static readonly VertexAttributeDescriptor[] k_AdvancedTextVertexLayout =
+        {
+            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.Tangent, VertexAttributeFormat.Float32, 4),
+            new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 2),
+        };
+
+        const MeshUpdateFlags k_AdvancedTextUpdateFlags = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices;
+
+        // Topology, normals and tangents only depend on the capacity, so they are uploaded when it changes,
+        // unless forceFullUpload is set because user code may have edited them.
+        internal void UploadAdvancedTextMesh(Mesh targetMesh, bool forceFullUpload)
+        {
+            int vertexCapacity = vertices.Length;
+            bool hasTopology = !forceFullUpload
+                && targetMesh.vertexCount == vertexCapacity
+                && targetMesh.subMeshCount == 1
+                && targetMesh.GetIndexCount(0) == triangles.Length;
+
+            if (!hasTopology)
+            {
+                targetMesh.Clear();
+                targetMesh.MarkDynamic();
+
+                // Declaring every channel up front avoids re-laying out the vertex data as each channel is added.
+                targetMesh.SetVertexBufferParams(vertexCapacity, k_AdvancedTextVertexLayout);
+                targetMesh.SetNormals(normals, 0, vertexCapacity, k_AdvancedTextUpdateFlags);
+                targetMesh.SetTangents(tangents, 0, vertexCapacity, k_AdvancedTextUpdateFlags);
+                targetMesh.SetTriangles(triangles, 0, false);
+            }
+
+            targetMesh.SetVertices(vertices, 0, vertexCapacity, k_AdvancedTextUpdateFlags);
+            targetMesh.SetUVs(0, uvs0, 0, vertexCapacity, k_AdvancedTextUpdateFlags);
+            targetMesh.SetUVs(1, uvs2, 0, vertexCapacity, k_AdvancedTextUpdateFlags);
+            targetMesh.SetColors(colors32, 0, vertexCapacity, k_AdvancedTextUpdateFlags);
+            targetMesh.RecalculateBounds();
+        }
 
         /// <summary>
         /// Function to clear the vertices while preserving the Triangles, Normals and Tangents.

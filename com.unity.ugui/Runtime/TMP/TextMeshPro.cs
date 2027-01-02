@@ -369,6 +369,8 @@ namespace TMPro
         /// </summary>
         public override event Action<TMP_TextInfo> OnPreRenderText;
 
+        bool hasPreRenderTextSubscribers => OnPreRenderText != null;
+
 
         /// <inheritdoc/>
         public override void UpdateGeometry(Mesh mesh, int index)
@@ -2254,19 +2256,7 @@ namespace TMPro
                 if (m_geometrySortingOrder != VertexSortingOrder.Normal)
                     m_textInfo.meshInfo[0].SortGeometry(VertexSortingOrder.Reverse);
 
-                // Upload Mesh Data. Unlike the legacy path, topology is uploaded here as the
-                // Advanced Text Generator does not allocate mesh buffers during parsing.
-                m_mesh.Clear();
-                m_mesh.MarkDynamic();
-                m_mesh.vertices = m_textInfo.meshInfo[0].vertices;
-                m_mesh.triangles = m_textInfo.meshInfo[0].triangles;
-                m_mesh.SetUVs(0, m_textInfo.meshInfo[0].uvs0);
-                m_mesh.uv2 = m_textInfo.meshInfo[0].uvs2;
-                m_mesh.normals = m_textInfo.meshInfo[0].normals;
-                m_mesh.tangents = m_textInfo.meshInfo[0].tangents;
-                m_mesh.colors32 = m_textInfo.meshInfo[0].colors32;
-
-                m_mesh.RecalculateBounds();
+                m_textInfo.meshInfo[0].UploadAdvancedTextMesh(m_mesh, hasPreRenderTextSubscribers);
 
                 for (int i = 1; i < materialCount; i++)
                 {
@@ -2279,16 +2269,7 @@ namespace TMPro
                     if (m_geometrySortingOrder != VertexSortingOrder.Normal)
                         m_textInfo.meshInfo[i].SortGeometry(VertexSortingOrder.Reverse);
 
-                    m_subTextObjects[i].mesh.Clear();
-                    m_subTextObjects[i].mesh.vertices = m_textInfo.meshInfo[i].vertices;
-                    m_subTextObjects[i].mesh.triangles = m_textInfo.meshInfo[i].triangles;
-                    m_subTextObjects[i].mesh.SetUVs(0, m_textInfo.meshInfo[i].uvs0);
-                    m_subTextObjects[i].mesh.uv2 = m_textInfo.meshInfo[i].uvs2;
-                    m_subTextObjects[i].mesh.normals = m_textInfo.meshInfo[i].normals;
-                    m_subTextObjects[i].mesh.tangents = m_textInfo.meshInfo[i].tangents;
-                    m_subTextObjects[i].mesh.colors32 = m_textInfo.meshInfo[i].colors32;
-
-                    m_subTextObjects[i].mesh.RecalculateBounds();
+                    m_textInfo.meshInfo[i].UploadAdvancedTextMesh(m_subTextObjects[i].mesh, hasPreRenderTextSubscribers);
                 }
             }
 
